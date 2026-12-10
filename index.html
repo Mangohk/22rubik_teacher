@@ -2268,22 +2268,8 @@ h1 {
     const bounds = stickerBounds();
     const lw = label.offsetWidth || 72;
     const lh = label.offsetHeight || 24;
-    const cx = bounds ? (bounds.left + bounds.right) / 2 : tip.x;
-    const cy = bounds ? (bounds.top + bounds.bottom) / 2 : tip.y;
-    let px = -dir.y;
-    let py = dir.x;
-    if (px * (cx - tip.x) + py * (cy - tip.y) > 0) {
-      px = -px;
-      py = -py;
-    }
-    let x = tip.x + dir.x * 12 + px * (lw / 2 + 12);
-    let y = tip.y + dir.y * 8 + py * (lh / 2 + 8);
-    if (bounds) {
-      for (let i = 0; i < 10 && boxHits(x, y, lw, lh, bounds, 6); i += 1) {
-        x += dir.x * 14 + px * 6;
-        y += dir.y * 14 + py * 6;
-      }
-    }
+    const headBox = arrow.querySelector(".screen-head")?.getBoundingClientRect();
+    const shaftBox = arrow.querySelector(".screen-shaft")?.getBoundingClientRect();
     const viz = document.querySelector(".viz")?.getBoundingClientRect();
     const mast = document.querySelector(".mast")?.getBoundingClientRect();
     const resetBox = document.getElementById("btn-reset-view")?.getBoundingClientRect();
@@ -2294,14 +2280,49 @@ h1 {
       (viz?.bottom ?? window.innerHeight) - lh / 2 - 4,
       (resetBox?.top ?? window.innerHeight) - lh / 2 - 6
     );
-    const unclampedY = y;
-    x = Math.max(minX, Math.min(maxX, x));
-    y = Math.max(minY, Math.min(maxY, y));
-    if (bounds && boxHits(x, y, lw, lh, bounds, 2)) {
-      const perp = unclampedY > maxY ? { x: -dir.y, y: 0 } : { x: -dir.y, y: dir.x };
-      const mid = ((viz?.left ?? 0) + (viz?.right ?? window.innerWidth)) / 2;
-      const sign = tip.x >= mid ? -1 : 1;
-      x = Math.max(minX, Math.min(maxX, tip.x + sign * (Math.abs(perp.x) * (lw * 0.6 + 16) + 8)));
+    const hitsArrow = (x, y) =>
+      boxHits(x, y, lw, lh, headBox, 4) || boxHits(x, y, lw, lh, shaftBox, 2);
+    const hitsCube = (x, y) => bounds && boxHits(x, y, lw, lh, bounds, 2);
+    const inSafe = (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY;
+    const along = Math.abs(dir.x) * (lw / 2) + Math.abs(dir.y) * (lh / 2);
+    const gap = 8;
+    let x = tip.x + dir.x * (gap + along);
+    let y = tip.y + dir.y * (gap + along);
+    let placed = inSafe(x, y) && !hitsArrow(x, y) && !hitsCube(x, y);
+    if (!placed) {
+      const perpX = -dir.y;
+      const perpY = dir.x;
+      const side = Math.abs(perpX) * (lw / 2) + Math.abs(perpY) * (lh / 2) + size.shaftW / 2 + 10;
+      const anchor = size.shaft * 0.32;
+      const ax = start.x + dir.x * anchor;
+      const ay = start.y + dir.y * anchor;
+      const cx = bounds ? (bounds.left + bounds.right) / 2 : start.x;
+      const cy = bounds ? (bounds.top + bounds.bottom) / 2 : start.y;
+      const away = perpX * (ax - cx) + perpY * (ay - cy) >= 0 ? 1 : -1;
+      const signs = [away, -away];
+      for (const sign of signs) {
+        let sx = ax + perpX * sign * side;
+        let sy = ay + perpY * sign * side;
+        for (let i = 0; i < 6 && (hitsArrow(sx, sy) || hitsCube(sx, sy)); i += 1) {
+          sx += perpX * sign * 10;
+          sy += perpY * sign * 8;
+        }
+        if (inSafe(sx, sy) && !hitsArrow(sx, sy) && !hitsCube(sx, sy)) {
+          x = sx;
+          y = sy;
+          placed = true;
+          break;
+        }
+      }
+    }
+    if (!placed) {
+      x = Math.max(minX, Math.min(maxX, x));
+      y = Math.max(minY, Math.min(maxY, y));
+      for (let i = 0; i < 8 && hitsArrow(x, y); i += 1) {
+        x += dir.x * 8;
+        y += dir.y * 8;
+      }
+      x = Math.max(minX, Math.min(maxX, x));
       y = Math.max(minY, Math.min(maxY, y));
     }
     label.style.left = `${x}px`;
