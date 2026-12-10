@@ -398,6 +398,52 @@ h1 {
   cursor: default;
 }
 
+.practice-scramble {
+  margin-top: 0.75rem;
+}
+
+.practice-scramble[hidden] {
+  display: none !important;
+}
+
+.practice-scramble button {
+  appearance: none;
+  min-height: 2.5rem;
+  padding: 0.4rem 1.05rem;
+  border: 1px solid rgba(228, 87, 46, 0.45);
+  border-radius: 8px;
+  background: rgba(228, 87, 46, 0.12);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: var(--accent-deep);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.practice-scramble button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(228, 87, 46, 0.22);
+  transform: translateY(-1px);
+}
+
+.practice-scramble button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+@media (max-width: 720px) {
+  .practice-scramble button {
+    width: 100%;
+  }
+}
+
 .alg {
   margin-top: 0;
   padding: 0;
@@ -931,7 +977,7 @@ h1 {
           <div class="rail-fill" id="rail-fill"></div>
         </div>
         <div class="mast-end">
-          <p class="app-version" id="app-version" hidden>v1.16</p>
+          <p class="app-version" id="app-version" hidden>v1.17</p>
           <p class="step-count" id="step-count">1 / 7</p>
         </div>
       </header>
@@ -955,6 +1001,9 @@ h1 {
               <button type="button" data-move="D'">D'</button>
               <button type="button" data-move="L">L</button>
               <button type="button" data-move="L'">L'</button>
+            </div>
+            <div class="practice-scramble" id="practice-scramble" hidden>
+              <button type="button" id="btn-scramble">打亂</button>
             </div>
           </div>
         </div>
@@ -1074,7 +1123,7 @@ h1 {
     <script>
 (() => {
   /** Semver-style app version (major.minor). Bump minor on each ship: 1.1, 1.2, … */
-  const APP_VERSION = "1.16";
+  const APP_VERSION = "1.17";
 
   /**
    * Sticker colour IDs → CSS classes. Face arrays store these keys
@@ -1310,7 +1359,7 @@ h1 {
     {
       id: "done",
       title: "完成",
-      body: `兩個公式就能解完。熟練後可接原站的 3×3 簡易解法——符號與流程相通。`,
+      body: `兩個公式就能解完。熟練後可接原站的 2×2 簡易解法——符號與流程相通。`,
       hold: "六面完成",
       hint: "",
       showAlg: null,
@@ -1331,6 +1380,8 @@ h1 {
    * cube turn; restored when a step/case is (re)initiated or cube is reset.
    */
   let focusEnabled = true;
+  /** Face of the last animated turn; a scramble will not immediately undo it. */
+  let lastTurnFace = null;
   let activeAlg = [];
   /** @type {HTMLElement[]} */
   let cubieNodes = [];
@@ -1363,6 +1414,8 @@ h1 {
     moves2: document.getElementById("moves-2"),
     practiceMoves: document.getElementById("practice-moves"),
     practiceBtns: document.getElementById("practice-btns"),
+    practiceScramble: document.getElementById("practice-scramble"),
+    btnScramble: document.getElementById("btn-scramble"),
     btnPrev: document.getElementById("btn-prev"),
     btnNext: document.getElementById("btn-next"),
     algActionsShared: document.getElementById("alg-actions-shared"),
@@ -1975,14 +2028,17 @@ h1 {
     const show = step.id === "intro" || step.id === "notation";
     if (!els.practiceMoves) return;
     els.practiceMoves.hidden = !show;
+    if (els.practiceScramble) els.practiceScramble.hidden = step.id !== "intro";
     setPracticeBusy(animating || playing);
   }
 
   function setPracticeBusy(busy) {
-    if (!els.practiceBtns) return;
-    [...els.practiceBtns.querySelectorAll("button")].forEach((btn) => {
-      btn.disabled = busy;
-    });
+    if (els.practiceBtns) {
+      [...els.practiceBtns.querySelectorAll("button")].forEach((btn) => {
+        btn.disabled = busy;
+      });
+    }
+    if (els.btnScramble) els.btnScramble.disabled = busy;
   }
 
   async function practiceMove(token) {
@@ -1994,6 +2050,88 @@ h1 {
     setPracticeBusy(true);
     try {
       await animateToken(token);
+      lastTurnFace = token[0];
+    } finally {
+      animating = false;
+      setControlsBusy(false);
+      setPracticeBusy(false);
+    }
+  }
+
+  const SCRAMBLE_FACES = ["U", "R", "F", "D", "L", "B"];
+  const SCRAMBLE_LEN = 9;
+
+  function cloneFaceState() {
+    const copy = {};
+    FACE_ORDER.forEach((face) => {
+      copy[face] = faces[face].slice();
+    });
+    return copy;
+  }
+
+  function restoreFaceState(copy) {
+    FACE_ORDER.forEach((face) => {
+      faces[face] = copy[face].slice();
+    });
+  }
+
+  /** Every face one colour — solved in any orientation, not only white-on-top. */
+  function isCubeSolved() {
+    return FACE_ORDER.every((face) => {
+      const stickers = faces[face];
+      return stickers.every((color) => color === stickers[0]);
+    });
+  }
+
+  function randomScrambleToken(bannedFace) {
+    const pool = bannedFace
+      ? SCRAMBLE_FACES.filter((face) => face !== bannedFace)
+      : SCRAMBLE_FACES;
+    const face = pool[Math.floor(Math.random() * pool.length)];
+    const suffix = ["", "'", "2"][Math.floor(Math.random() * 3)];
+    return face + suffix;
+  }
+
+  /**
+   * Random 2×2 face turns. No move repeats the previous face, so it cannot
+   * cancel the move just played (including the last 試轉). Result is never solved.
+   */
+  function buildScramble() {
+    const backup = cloneFaceState();
+    let seq = [];
+    try {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        restoreFaceState(backup);
+        seq = [];
+        let banned = lastTurnFace;
+        for (let i = 0; i < SCRAMBLE_LEN; i += 1) {
+          const token = randomScrambleToken(banned);
+          seq.push(token);
+          applyMove(token);
+          banned = token[0];
+        }
+        if (!isCubeSolved()) return seq;
+      }
+      seq.push(randomScrambleToken(seq.length ? seq[seq.length - 1][0] : lastTurnFace));
+      return seq;
+    } finally {
+      restoreFaceState(backup);
+    }
+  }
+
+  async function scrambleCube() {
+    if (animating || playing) return;
+    if (steps[stepIndex]?.id !== "intro") return;
+    const seq = buildScramble();
+    animating = true;
+    setControlsBusy(true);
+    setPracticeBusy(true);
+    try {
+      for (let i = 0; i < seq.length; i += 1) {
+        await animateToken(seq[i]);
+        lastTurnFace = seq[i][0];
+        if (i < seq.length - 1) await wait(80);
+      }
     } finally {
       animating = false;
       setControlsBusy(false);
@@ -2151,6 +2289,7 @@ h1 {
 
   function renderStep() {
     const step = steps[stepIndex];
+    lastTurnFace = null;
     if (step.cases?.length && !step.cases.includes(caseId)) {
       caseId = step.cases[0];
     }
@@ -2324,6 +2463,11 @@ h1 {
       const btn = event.target.closest("button[data-move]");
       if (!btn || btn.disabled) return;
       practiceMove(btn.dataset.move);
+    });
+  }
+  if (els.btnScramble) {
+    els.btnScramble.addEventListener("click", () => {
+      scrambleCube();
     });
   }
 
