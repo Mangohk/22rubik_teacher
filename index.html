@@ -158,8 +158,16 @@ a {
 }
 
 @media (max-width: 720px) {
+  .app {
+    width: min(1080px, calc(100% - 1.2rem));
+    gap: 0.28rem;
+    padding-top: 0.7rem;
+    padding-bottom: 0.85rem;
+  }
+
   .mast {
     grid-template-columns: 1fr auto;
+    gap: 0.55rem;
   }
 
   .rail {
@@ -168,13 +176,36 @@ a {
   }
 
   .hero {
-    grid-template-columns: 1fr;
-    min-height: auto;
-    gap: 1.5rem;
+    display: contents;
   }
 
   .viz {
-    order: -1;
+    order: 1;
+  }
+
+  .copy {
+    display: contents;
+  }
+
+  .hold,
+  #step-title,
+  #step-body {
+    order: 2;
+    width: 100%;
+  }
+
+  .bottom-bar {
+    order: 3;
+    gap: 0.45rem 0.6rem;
+  }
+
+  .practice-moves {
+    order: 4;
+    width: 100%;
+  }
+
+  .foot {
+    order: 4;
   }
 }
 
@@ -232,11 +263,11 @@ h1 {
 /* Sticker / face focus outlines — border stays visible under 3D transforms.
    Avoid CSS filter here: WebKit flattens preserve-3d when a child uses filter. */
 .sticker.is-focus {
-  border: 4px solid #e4572e;
+  border: 4px solid #ffe08a;
   box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.9),
-    0 0 0 3px rgba(228, 87, 46, 0.55),
-    0 0 16px rgba(228, 87, 46, 0.7);
+    inset 0 0 0 3px #fff,
+    0 0 0 3px #e4572e,
+    0 0 14px rgba(228, 87, 46, 0.9);
   z-index: 3;
 }
 
@@ -438,9 +469,38 @@ h1 {
   transform: none;
 }
 
+.practice-scramble-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.practice-scramble button.restore {
+  border-color: rgba(15, 118, 110, 0.45);
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--teal);
+}
+
+.practice-scramble button.restore:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: rgba(15, 118, 110, 0.18);
+}
+
+.practice-note {
+  margin: 0.55rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
 @media (max-width: 720px) {
-  .practice-scramble button {
-    width: 100%;
+  .practice-moves {
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+  }
+
+  .practice-scramble-btns button {
+    flex: 1 1 7rem;
   }
 }
 
@@ -536,8 +596,8 @@ h1 {
 
 .play-speed-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-wrap: nowrap;
+  align-items: flex-start;
   gap: 0.45rem 0.65rem;
 }
 
@@ -546,22 +606,36 @@ h1 {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--ink-soft);
+  padding-top: 0.15rem;
 }
 
-.play-speed-row input[type="range"] {
+.play-speed-slider {
+  position: relative;
   flex: 1 1 8rem;
   min-width: 7rem;
+  padding-bottom: 1.2rem;
+}
+
+.play-speed-slider input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 0;
   accent-color: var(--teal);
   cursor: pointer;
 }
 
 .play-speed-value {
+  position: absolute;
+  top: 1.15rem;
+  left: 57%;
+  transform: translateX(-57%);
   font-family: var(--font-display);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
-  min-width: 4.5rem;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .text-btn {
@@ -702,7 +776,8 @@ h1 {
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   cursor: grab;
-  touch-action: none;
+  /* Vertical swipes scroll the page; horizontal drags orbit. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -755,47 +830,144 @@ h1 {
   -webkit-transform-style: preserve-3d;
 }
 
-/* 3D marker outside the green (F) face; rides with cube-rig viewpoint. */
-.face-arrow {
+.viz {
+  overflow: hidden;
+}
+
+/* Arrow lies in front of the green (F) face and points into it.
+   The label is billboarded toward the camera in applyCubeView. */
+.face-pointer {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 112px;
-  height: 260px;
-  margin: -130px 0 0 -56px;
+  width: 48px;
+  height: 78px;
+  margin: -18px 0 0 -24px;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  /* Outside F (+Z); tip points away from the face. */
-  transform: translateZ(280px) rotateX(90deg);
-  color: #ffffff;
+  transform: translateZ(96px) rotateX(90deg);
+  pointer-events: none;
   z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  /* Avoid filter/opacity here — WebKit flattens preserve-3d ancestors. */
 }
 
-.face-arrow .facing-label {
-  margin: 0;
+.face-pointer svg {
+  display: block;
+  width: 48px;
+  height: 78px;
+  overflow: visible;
+}
+
+.face-label-anchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate3d(0, 22px, 132px);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.face-pointer-label {
+  margin: -0.7rem 0 0 -1.6rem;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #e4572e;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 0.84rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  line-height: 1;
-  color: #ffffff;
-  text-shadow:
-    0 0 2px rgba(12, 35, 64, 0.9),
-    0 1px 4px rgba(12, 35, 64, 0.55),
-    0 0 10px rgba(12, 35, 64, 0.35);
+  line-height: 1.2;
+  color: var(--ink);
   white-space: nowrap;
 }
 
-.face-arrow svg {
-  display: block;
-  width: 112px;
-  height: 220px;
-  overflow: visible;
+.viz-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  margin-top: 0.15rem;
+}
+
+.view-reset {
+  appearance: none;
+  border: 1px solid rgba(15, 118, 110, 0.5);
+  background: rgba(15, 118, 110, 0.12);
+  color: var(--teal);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  border-radius: 8px;
+  min-height: 2.4rem;
+  padding: 0.3rem 0.85rem;
+  cursor: pointer;
+}
+
+.view-reset:hover {
+  background: rgba(15, 118, 110, 0.2);
+  border-color: var(--teal);
+}
+
+@media (max-width: 720px) {
+  .viz {
+    min-height: 0;
+  }
+
+  .cube-orbit {
+    width: 158px;
+    height: 158px;
+    margin-bottom: 2.4rem;
+  }
+
+  .viz-tools {
+    margin-top: 0;
+  }
+
+  .teach-dock {
+    padding: 0.45rem 0.6rem 0.5rem;
+    gap: 0.35rem;
+  }
+
+  .alg-name {
+    margin-bottom: 0.3rem;
+  }
+
+  .alg-seq + .alg-seq {
+    margin-top: 0.55rem;
+  }
+
+  .alg-actions,
+  .alg-seq .alg-actions {
+    margin-top: 0.35rem;
+    gap: 0.45rem 0.6rem;
+  }
+
+  .play-speed {
+    margin-top: 0.45rem;
+    padding-top: 0.4rem;
+  }
+
+  .moves .move {
+    font-size: 0.95rem;
+  }
+
+  h1 {
+    font-size: 1.55rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .body {
+    font-size: 0.98rem;
+    line-height: 1.5;
+  }
+
+  .hold {
+    margin-bottom: 0.35rem;
+  }
 }
 
 .cubie {
@@ -977,7 +1149,7 @@ h1 {
           <div class="rail-fill" id="rail-fill"></div>
         </div>
         <div class="mast-end">
-          <p class="app-version" id="app-version" hidden>v1.17</p>
+          <p class="app-version" id="app-version" hidden>v1.18</p>
           <p class="step-count" id="step-count">1 / 7</p>
         </div>
       </header>
@@ -1003,7 +1175,13 @@ h1 {
               <button type="button" data-move="L'">L'</button>
             </div>
             <div class="practice-scramble" id="practice-scramble" hidden>
-              <button type="button" id="btn-scramble">打亂</button>
+              <div class="practice-scramble-btns">
+                <button type="button" id="btn-scramble">打亂</button>
+                <button type="button" class="restore" id="btn-restore">還原</button>
+              </div>
+              <p class="practice-note">
+                打亂會隨機轉幾下，方便你試手。還原回到剛打開時的完成狀態。下一頁起每步都換自己的示範形狀，打亂不會帶過去。
+              </p>
             </div>
           </div>
         </div>
@@ -1012,40 +1190,31 @@ h1 {
           <div class="cube-orbit" id="cube-orbit" data-hint="">
             <div class="cube-rig" id="cube-rig">
               <div class="cube" id="cube" aria-hidden="true"></div>
-              <div class="face-arrow" title="綠面朝自己" aria-hidden="true">
-                <p class="facing-label">朝自己</p>
-                <svg viewBox="0 0 112 220">
+              <div class="face-pointer" aria-hidden="true">
+                <svg viewBox="0 0 48 78">
                   <path
-                    d="M56 24 L56 156"
+                    d="M24 70 L24 30"
                     fill="none"
-                    stroke="rgba(12, 35, 64, 0.35)"
-                    stroke-width="28"
+                    stroke="#0c2340"
+                    stroke-width="9"
                     stroke-linecap="round"
                   />
                   <path
-                    d="M56 24 L56 156"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="18"
-                    stroke-linecap="round"
-                  />
-                  <path
-                    d="M12 84 L56 20 L100 84"
-                    fill="rgba(12, 35, 64, 0.35)"
-                    stroke="rgba(12, 35, 64, 0.35)"
-                    stroke-width="8"
-                    stroke-linejoin="round"
-                  />
-                  <path
-                    d="M20 80 L56 32 L92 80 Z"
-                    fill="currentColor"
-                    stroke="currentColor"
-                    stroke-width="4"
+                    d="M6 36 L24 8 L42 36 Z"
+                    fill="#e4572e"
+                    stroke="#0c2340"
+                    stroke-width="3"
                     stroke-linejoin="round"
                   />
                 </svg>
               </div>
+              <div class="face-label-anchor">
+                <p class="face-pointer-label" id="face-pointer-label">朝自己</p>
+              </div>
             </div>
+          </div>
+          <div class="viz-tools">
+            <button type="button" class="view-reset" id="btn-reset-view">返正</button>
           </div>
         </div>
       </section>
@@ -1086,21 +1255,23 @@ h1 {
               <p class="dock-label" id="play-speed-label">播放速度</p>
               <div class="play-speed-row">
                 <span aria-hidden="true">慢</span>
-                <input
-                  type="range"
-                  id="play-speed-range"
-                  min="1"
-                  max="8"
-                  step="1"
-                  value="4"
-                  dir="rtl"
-                  aria-labelledby="play-speed-label"
-                  aria-describedby="play-speed-value"
-                />
+                <div class="play-speed-slider">
+                  <input
+                    type="range"
+                    id="play-speed-range"
+                    min="1"
+                    max="8"
+                    step="1"
+                    value="4"
+                    dir="rtl"
+                    aria-labelledby="play-speed-label"
+                    aria-describedby="play-speed-value"
+                  />
+                  <output class="play-speed-value" id="play-speed-value" for="play-speed-range"
+                    >4 秒／步</output
+                  >
+                </div>
                 <span aria-hidden="true">快</span>
-                <output class="play-speed-value" id="play-speed-value" for="play-speed-range"
-                  >4 秒／步</output
-                >
               </div>
             </div>
           </div>
@@ -1123,7 +1294,7 @@ h1 {
     <script>
 (() => {
   /** Semver-style app version (major.minor). Bump minor on each ship: 1.1, 1.2, … */
-  const APP_VERSION = "1.17";
+  const APP_VERSION = "1.18";
 
   /**
    * Sticker colour IDs → CSS classes. Face arrays store these keys
@@ -1259,6 +1430,8 @@ h1 {
       tip: `兩格黃：拿法要讓<strong>左上角那塊的黃色朝背後</strong>（圖中高亮背面），再轉公式 2，會變成「1 黃」。`,
       focus: [{ face: "B", x: -1, y: 1, z: -1 }],
       focusClass: "is-focus",
+      // Between L (+90) and B (+180): the back of the top-left corner faces the camera.
+      view: { x: -42, y: 152 },
     },
     "0": {
       hold: "0 黃 · 後排兩格都不要黃",
@@ -1317,12 +1490,14 @@ h1 {
     {
       id: "step2",
       title: "第二步：白色側面調好",
-      body: `如果白色上層四個側面未完全轉好，看白層側面有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。`,
+      body: `如果白色上層四個側面未完全轉好，看白層側面有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。圖中<strong>橙框兩格</strong>就是已經放在左手邊的同色對。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。`,
       hold: "同色對 · 放左手邊",
       hint: "",
       showAlg: "alg1",
       cases: null,
       preset: "after-alg1",
+      // Positive yaw brings the left face toward the camera.
+      view: { x: -34, y: 72 },
       // Left face upper two stickers only (UBL + UFL)
       focus: [
         { face: "L", x: -1, y: 1, z: -1 },
@@ -1343,12 +1518,13 @@ h1 {
     {
       id: "step4",
       title: "第四步：黃色側面調好",
-      body: `看<strong>黃層側面</strong>有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。最後<strong>只轉上層</strong>，將側面顏色對齊即可。`,
+      body: `看<strong>黃層側面</strong>有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。圖中<strong>橙框兩格</strong>就是左手邊的同色對。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。最後<strong>只轉上層</strong>（<strong>U / U' / U2</strong>），將側面顏色對齊即可。`,
       hold: "同色對 · 左手邊 · 再對齊上層",
-      hint: "L",
+      hint: "",
       showAlg: "alg1",
       cases: null,
       preset: "alg1-u",
+      view: { x: -34, y: 72 },
       // Mirror step 2: left-face upper two stickers (UBL + UFL) on the yellow layer
       focus: [
         { face: "L", x: -1, y: 1, z: -1 },
@@ -1416,6 +1592,9 @@ h1 {
     practiceBtns: document.getElementById("practice-btns"),
     practiceScramble: document.getElementById("practice-scramble"),
     btnScramble: document.getElementById("btn-scramble"),
+    btnRestore: document.getElementById("btn-restore"),
+    btnResetView: document.getElementById("btn-reset-view"),
+    facePointerLabel: document.getElementById("face-pointer-label"),
     btnPrev: document.getElementById("btn-prev"),
     btnNext: document.getElementById("btn-next"),
     algActionsShared: document.getElementById("alg-actions-shared"),
@@ -1712,6 +1891,10 @@ h1 {
     return { x: VIEW_DEFAULT.x, y: VIEW_DEFAULT.y };
   }
 
+  function viewScale() {
+    return window.matchMedia("(max-width: 720px)").matches ? 0.72 : 1;
+  }
+
   function applyCubeView(animate) {
     const rig = els.cubeRig || els.cube;
     if (animate && !reducedMotion) {
@@ -1720,7 +1903,12 @@ h1 {
     } else {
       rig.style.transition = "none";
     }
-    rig.style.transform = `rotateX(${viewX}deg) rotateY(${viewY}deg)`;
+    rig.style.transform = `rotateX(${viewX}deg) rotateY(${viewY}deg) scale(${viewScale()})`;
+    if (els.facePointerLabel) {
+      /* Cancel the rig yaw/pitch so the words stay readable while the
+         anchor keeps them on the green face. */
+      els.facePointerLabel.style.transform = `rotateY(${-viewY}deg) rotateX(${-viewX}deg)`;
+    }
   }
 
   /** Snap viewpoint back to the current step/case default. */
@@ -1886,9 +2074,33 @@ h1 {
     await animateQuarter(face, quarterTurns === 3);
   }
 
+  let playEpoch = 0;
+
   function stopPlay() {
     playing = false;
-    syncPlayButtonLabels(false);
+    playEpoch += 1;
+    syncPlayButtonLabels();
+  }
+
+  /** Gap between auto-play moves; resolves early when playback is paused. */
+  function waitForPlayGap(ms) {
+    const epoch = playEpoch;
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const tick = () => {
+        if (!playing || epoch !== playEpoch) {
+          resolve();
+          return;
+        }
+        const left = ms - (performance.now() - start);
+        if (left <= 0) {
+          resolve();
+          return;
+        }
+        setTimeout(tick, Math.min(40, left));
+      };
+      tick();
+    });
   }
 
   let activePlayAlgId = "alg1";
@@ -1915,9 +2127,11 @@ h1 {
     return btns;
   }
 
-  function syncPlayButtonLabels(playingNow) {
+  function syncPlayButtonLabels() {
     playButtons().forEach((btn) => {
-      btn.textContent = playingNow ? "暫停" : "播放";
+      const which = btn.dataset.playAlg;
+      const activeRow = !isBothAlgStep() || !which || which === activePlayAlgId;
+      btn.textContent = playing && activeRow ? "暫停" : "播放";
     });
   }
 
@@ -1925,12 +2139,6 @@ h1 {
     if (els.algActionsShared) els.algActionsShared.hidden = showDual;
     if (els.algActions1) els.algActions1.hidden = !showDual;
     if (els.algActions2) els.algActions2.hidden = !showDual;
-  }
-
-  function withPlayAlg(which, fn) {
-    if (animating) return;
-    if (isBothAlgStep()) selectPlayAlg(which);
-    fn();
   }
 
   function resetAlgPlayback() {
@@ -2039,6 +2247,15 @@ h1 {
       });
     }
     if (els.btnScramble) els.btnScramble.disabled = busy;
+    if (els.btnRestore) els.btnRestore.disabled = busy;
+  }
+
+  function restoreIntroCube() {
+    if (animating || playing) return;
+    if (steps[stepIndex]?.id !== "intro") return;
+    lastTurnFace = null;
+    enableStepFocus();
+    setPreset("solved");
   }
 
   async function practiceMove(token) {
@@ -2269,12 +2486,22 @@ h1 {
   function setControlsBusy(busy) {
     const noAlg = !activeAlg.length;
     allAlgControlButtons().forEach((btn) => {
+      const which = btn.dataset.playAlg;
+      const isPlay = btn === els.btnPlay || which !== undefined;
       const isReset =
         btn === els.btnReset || btn.dataset?.resetAlg !== undefined;
+      if (isPlay && playing) {
+        const activeRow = !isBothAlgStep() || !which || which === activePlayAlgId;
+        btn.disabled = !activeRow;
+        return;
+      }
       btn.disabled = isReset ? busy : busy || noAlg;
     });
     els.btnPrev.disabled = busy || stepIndex === 0;
-    els.btnNext.disabled = busy || stepIndex === steps.length - 1;
+    const last = stepIndex === steps.length - 1;
+    els.btnNext.hidden = last;
+    els.btnNext.textContent = "下一階段";
+    els.btnNext.disabled = busy || last;
     setPracticeBusy(busy);
   }
 
@@ -2296,8 +2523,6 @@ h1 {
     enableStepFocus();
     els.stepTitle.textContent = step.title;
     els.cubeOrbit.dataset.hint = step.hint || "";
-    els.btnNext.textContent =
-      stepIndex === steps.length - 1 ? "完成" : "下一階段";
     renderProgress();
     renderCases();
     applyCaseCopy();
@@ -2337,7 +2562,6 @@ h1 {
     paintMoveHighlight();
     animating = true;
     setControlsBusy(true);
-    els.btnPlay.disabled = false;
     try {
       await animateToken(activeAlg[playCursor]);
     } finally {
@@ -2349,11 +2573,16 @@ h1 {
     }
   }
 
+  function pausePlayback() {
+    if (!playing) return;
+    stopPlay();
+    if (!animating) setControlsBusy(false);
+  }
+
   async function playAlg() {
     if (!activeAlg.length || animating) return;
     if (playing) {
-      stopPlay();
-      setControlsBusy(false);
+      pausePlayback();
       return;
     }
 
@@ -2367,15 +2596,14 @@ h1 {
     }
 
     playing = true;
-    syncPlayButtonLabels(true);
+    syncPlayButtonLabels();
     setControlsBusy(true);
-    if (els.btnPlay) els.btnPlay.disabled = false;
 
     while (playing && playCursor < activeAlg.length - 1) {
       await stepOnce();
       if (!playing) break;
       // Delay between moves: 8s (慢) … 1s (快). Animation time is separate.
-      await wait(playStepSec * 1000);
+      await waitForPlayGap(playStepSec * 1000);
     }
     // Leave the cube on the finished pose; algFinished is set inside stepOnce.
     stopPlay();
@@ -2407,7 +2635,15 @@ h1 {
     );
     playStepSec = sec;
     if (els.playSpeedRange) els.playSpeedRange.value = String(sec);
-    if (els.playSpeedValue) els.playSpeedValue.textContent = `${sec} 秒／步`;
+    if (!els.playSpeedValue || !els.playSpeedRange) return;
+    els.playSpeedValue.textContent = `${sec} 秒／步`;
+    const min = Number(els.playSpeedRange.min);
+    const max = Number(els.playSpeedRange.max);
+    // dir=rtl: max (慢) sits on the left, min (快) on the right.
+    const fromLeft = max === min ? 0 : (max - sec) / (max - min);
+    const pct = Math.max(0, Math.min(100, fromLeft * 100));
+    els.playSpeedValue.style.left = `${pct}%`;
+    els.playSpeedValue.style.transform = `translateX(-${pct}%)`;
   }
 
   if (els.playSpeedRange) {
@@ -2420,12 +2656,42 @@ h1 {
 
   els.btnPrev.addEventListener("click", () => goTo(stepIndex - 1));
   els.btnNext.addEventListener("click", () => goTo(stepIndex + 1));
-  els.btnPlay.addEventListener("click", () => {
+  function usePlayRow(which) {
+    if (which && isBothAlgStep() && which !== activePlayAlgId) {
+      selectPlayAlg(which);
+    }
+  }
+
+  function onPlayClick(which) {
+    const sameRow = !which || !isBothAlgStep() || which === activePlayAlgId;
+    if (playing && sameRow) {
+      pausePlayback();
+      return;
+    }
+    if (animating) return;
+    if (playing) stopPlay();
+    usePlayRow(which);
     playAlg();
+  }
+
+  function onStepClick(which) {
+    if (animating) return;
+    stopPlay();
+    usePlayRow(which);
+    stepOnce();
+  }
+
+  function onResetClick(which) {
+    if (animating) return;
+    usePlayRow(which);
+    resetAlgPlayback();
+  }
+
+  els.btnPlay.addEventListener("click", () => {
+    onPlayClick(null);
   });
   els.btnStep.addEventListener("click", () => {
-    stopPlay();
-    stepOnce();
+    onStepClick(null);
   });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Space" && event.key !== " ") return;
@@ -2434,29 +2700,17 @@ h1 {
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (!canStepAlg()) return;
     event.preventDefault();
-    stopPlay();
-    if (isBothAlgStep()) selectPlayAlg(activePlayAlgId);
-    stepOnce();
+    onStepClick(isBothAlgStep() ? activePlayAlgId : null);
   });
-  els.btnReset.addEventListener("click", () => resetAlgPlayback());
+  els.btnReset.addEventListener("click", () => onResetClick(null));
   [els.algActions1, els.algActions2].forEach((block) => {
     if (!block) return;
-    block.querySelector("[data-play-alg]")?.addEventListener("click", () => {
-      withPlayAlg(block.querySelector("[data-play-alg]").dataset.playAlg, () =>
-        playAlg()
-      );
-    });
-    block.querySelector("[data-step-alg]")?.addEventListener("click", () => {
-      withPlayAlg(block.querySelector("[data-step-alg]").dataset.stepAlg, () => {
-        stopPlay();
-        stepOnce();
-      });
-    });
-    block.querySelector("[data-reset-alg]")?.addEventListener("click", () => {
-      withPlayAlg(block.querySelector("[data-reset-alg]").dataset.resetAlg, () =>
-        resetAlgPlayback()
-      );
-    });
+    const playBtn = block.querySelector("[data-play-alg]");
+    const stepBtn = block.querySelector("[data-step-alg]");
+    const resetBtn = block.querySelector("[data-reset-alg]");
+    playBtn?.addEventListener("click", () => onPlayClick(playBtn.dataset.playAlg));
+    stepBtn?.addEventListener("click", () => onStepClick(stepBtn.dataset.stepAlg));
+    resetBtn?.addEventListener("click", () => onResetClick(resetBtn.dataset.resetAlg));
   });
   if (els.practiceBtns) {
     els.practiceBtns.addEventListener("click", (event) => {
@@ -2468,6 +2722,16 @@ h1 {
   if (els.btnScramble) {
     els.btnScramble.addEventListener("click", () => {
       scrambleCube();
+    });
+  }
+  if (els.btnRestore) {
+    els.btnRestore.addEventListener("click", () => {
+      restoreIntroCube();
+    });
+  }
+  if (els.btnResetView) {
+    els.btnResetView.addEventListener("click", () => {
+      resetCubeView(true);
     });
   }
 
@@ -2484,33 +2748,64 @@ h1 {
     });
   }
 
-  // Orbit the viewpoint by dragging on the cube area. Double-click resets.
+  // Orbit by dragging. Touch: a vertical swipe scrolls the page instead.
+  const VIEW_DRAG = 0.18;
+  let viewMode = null;
+  let viewOriginX = 0;
+  let viewOriginY = 0;
+
+  function beginOrbit(event) {
+    viewMode = "orbit";
+    els.cubeOrbit.classList.add("is-dragging");
+    try {
+      els.cubeOrbit.setPointerCapture(event.pointerId);
+    } catch (_) {
+      /* pointer already gone */
+    }
+    applyCubeView(false);
+  }
+
   els.cubeOrbit.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     viewDragging = true;
     viewPointerId = event.pointerId;
     viewLastX = event.clientX;
     viewLastY = event.clientY;
-    els.cubeOrbit.classList.add("is-dragging");
-    els.cubeOrbit.setPointerCapture(event.pointerId);
-    applyCubeView(false);
+    viewOriginX = event.clientX;
+    viewOriginY = event.clientY;
+    viewMode = event.pointerType === "touch" ? "pending" : "orbit";
+    if (viewMode === "orbit") beginOrbit(event);
   });
 
   els.cubeOrbit.addEventListener("pointermove", (event) => {
     if (!viewDragging || event.pointerId !== viewPointerId) return;
+    if (viewMode === "scroll") return;
+    if (viewMode === "pending") {
+      const dx = event.clientX - viewOriginX;
+      const dy = event.clientY - viewOriginY;
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        viewMode = "scroll";
+        return;
+      }
+      beginOrbit(event);
+      viewLastX = viewOriginX;
+      viewLastY = viewOriginY;
+    }
     const dx = event.clientX - viewLastX;
     const dy = event.clientY - viewLastY;
     viewLastX = event.clientX;
     viewLastY = event.clientY;
     // Horizontal drag → yaw; vertical drag → pitch (clamped so U stays mostly up).
-    viewY += dx * 0.45;
-    viewX = Math.max(-88, Math.min(88, viewX - dy * 0.45));
+    viewY += dx * VIEW_DRAG;
+    viewX = Math.max(-70, Math.min(70, viewX - dy * VIEW_DRAG));
     applyCubeView(false);
   });
 
   function endViewDrag(event) {
     if (!viewDragging || event.pointerId !== viewPointerId) return;
     viewDragging = false;
+    viewMode = null;
     viewPointerId = null;
     els.cubeOrbit.classList.remove("is-dragging");
     try {
@@ -2527,6 +2822,8 @@ h1 {
     event.preventDefault();
     resetCubeView(true);
   });
+
+  window.addEventListener("resize", () => applyCubeView(false));
 
   buildCubeDom();
   faces = solvedFaces();
