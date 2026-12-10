@@ -830,7 +830,59 @@ h1 {
   -webkit-transform-style: preserve-3d;
 }
 
-/* Flat hint under the cube so 朝自己 stays on screen and off the copy. */
+.viz {
+  overflow: hidden;
+}
+
+/* Arrow lies in front of the green (F) face and points into it.
+   The label is billboarded toward the camera in applyCubeView. */
+.face-pointer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 78px;
+  margin: -18px 0 0 -24px;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform: translateZ(96px) rotateX(90deg);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.face-pointer svg {
+  display: block;
+  width: 48px;
+  height: 78px;
+  overflow: visible;
+}
+
+.face-label-anchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate3d(0, 22px, 132px);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.face-pointer-label {
+  margin: -0.7rem 0 0 -1.6rem;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #e4572e;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
 .viz-tools {
   display: flex;
   align-items: center;
@@ -838,27 +890,6 @@ h1 {
   flex-wrap: wrap;
   gap: 0.45rem 0.85rem;
   margin-top: 0.15rem;
-}
-
-.facing-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-}
-
-.facing-chevron {
-  width: 0;
-  height: 0;
-  border-left: 9px solid transparent;
-  border-right: 9px solid transparent;
-  border-bottom: 14px solid var(--accent);
-  filter: drop-shadow(0 1px 0 rgba(12, 35, 64, 0.25));
 }
 
 .view-reset {
@@ -1159,12 +1190,30 @@ h1 {
           <div class="cube-orbit" id="cube-orbit" data-hint="">
             <div class="cube-rig" id="cube-rig">
               <div class="cube" id="cube" aria-hidden="true"></div>
+              <div class="face-pointer" aria-hidden="true">
+                <svg viewBox="0 0 48 78">
+                  <path
+                    d="M24 70 L24 30"
+                    fill="none"
+                    stroke="#0c2340"
+                    stroke-width="9"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M6 36 L24 8 L42 36 Z"
+                    fill="#e4572e"
+                    stroke="#0c2340"
+                    stroke-width="3"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+              <div class="face-label-anchor">
+                <p class="face-pointer-label" id="face-pointer-label">朝自己</p>
+              </div>
             </div>
           </div>
           <div class="viz-tools">
-            <p class="facing-hint">
-              <span class="facing-chevron" aria-hidden="true"></span>朝自己
-            </p>
             <button type="button" class="view-reset" id="btn-reset-view">返正</button>
           </div>
         </div>
@@ -1441,9 +1490,9 @@ h1 {
     {
       id: "step2",
       title: "第二步：白色側面調好",
-      body: `如果白色上層四個側面未完全轉好，看白層側面有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。圖中<strong>橙框</strong>就是已經放在左手邊的同色對。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。`,
+      body: `如果白色上層四個側面未完全轉好，看白層側面有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。圖中<strong>橙框兩格</strong>就是已經放在左手邊的同色對。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。`,
       hold: "同色對 · 放左手邊",
-      hint: "L",
+      hint: "",
       showAlg: "alg1",
       cases: null,
       preset: "after-alg1",
@@ -1469,9 +1518,9 @@ h1 {
     {
       id: "step4",
       title: "第四步：黃色側面調好",
-      body: `看<strong>黃層側面</strong>有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。圖中<strong>橙框</strong>就是左手邊的同色對。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。最後<strong>只轉上層</strong>（<strong>U / U' / U2</strong>），將側面顏色對齊即可。`,
+      body: `看<strong>黃層側面</strong>有無<strong>同色成對</strong>。放到<strong>左手邊</strong>，轉公式 1。圖中<strong>橙框兩格</strong>就是左手邊的同色對。若沒有成對，先轉一次公式 1。就會找到成對，可以再轉一次公式 1。最後<strong>只轉上層</strong>（<strong>U / U' / U2</strong>），將側面顏色對齊即可。`,
       hold: "同色對 · 左手邊 · 再對齊上層",
-      hint: "L",
+      hint: "",
       showAlg: "alg1",
       cases: null,
       preset: "alg1-u",
@@ -1545,6 +1594,7 @@ h1 {
     btnScramble: document.getElementById("btn-scramble"),
     btnRestore: document.getElementById("btn-restore"),
     btnResetView: document.getElementById("btn-reset-view"),
+    facePointerLabel: document.getElementById("face-pointer-label"),
     btnPrev: document.getElementById("btn-prev"),
     btnNext: document.getElementById("btn-next"),
     algActionsShared: document.getElementById("alg-actions-shared"),
@@ -1854,6 +1904,11 @@ h1 {
       rig.style.transition = "none";
     }
     rig.style.transform = `rotateX(${viewX}deg) rotateY(${viewY}deg) scale(${viewScale()})`;
+    if (els.facePointerLabel) {
+      /* Cancel the rig yaw/pitch so the words stay readable while the
+         anchor keeps them on the green face. */
+      els.facePointerLabel.style.transform = `rotateY(${-viewY}deg) rotateX(${-viewX}deg)`;
+    }
   }
 
   /** Snap viewpoint back to the current step/case default. */
