@@ -616,11 +616,78 @@ h1 {
   padding-bottom: 1.2rem;
 }
 
+.play-speed-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(12, 35, 64, 0.16);
+  pointer-events: none;
+}
+
+.play-speed-fill {
+  height: 100%;
+  width: 57%;
+  border-radius: inherit;
+  background: #0f766e;
+}
+
 .play-speed-slider input[type="range"] {
+  --fill: 57%;
   display: block;
+  position: relative;
+  z-index: 1;
   width: 100%;
+  height: 22px;
   margin: 0;
-  accent-color: var(--teal);
+  background: transparent;
+  accent-color: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.play-speed-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #0f766e var(--fill),
+    rgba(12, 35, 64, 0.16) var(--fill)
+  );
+}
+
+.play-speed-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #0f766e;
+  box-shadow: 0 1px 3px rgba(12, 35, 64, 0.35);
+  cursor: pointer;
+}
+
+.play-speed-slider input[type="range"]::-moz-range-track {
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #0f766e var(--fill),
+    rgba(12, 35, 64, 0.16) var(--fill)
+  );
+}
+
+.play-speed-slider input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #0f766e;
   cursor: pointer;
 }
 
@@ -834,42 +901,74 @@ h1 {
   overflow: hidden;
 }
 
-/* Arrow lies in front of the green (F) face and points into it.
-   The label is billboarded toward the camera in applyCubeView. */
+/* Center of the green face. Anchors only: the drawn arrow is screen-facing. */
 .face-pointer {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 48px;
-  height: 78px;
-  margin: -18px 0 0 -24px;
+  width: 0;
+  height: 0;
+  transform: translate3d(30px, -32px, 84px);
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transform: translateZ(96px) rotateX(90deg);
   pointer-events: none;
-  z-index: 6;
 }
 
-.face-pointer svg {
-  display: block;
-  width: 48px;
-  height: 78px;
-  overflow: visible;
-}
-
-.face-label-anchor {
+.face-tail-anchor {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate3d(0, 22px, 132px);
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
+  width: 2px;
+  height: 2px;
   pointer-events: none;
-  z-index: 7;
+  transform: translateZ(4px);
+}
+
+/* Flat to the screen. Local +Y is the outward direction after rotate(). */
+.screen-arrow {
+  --shaft: 100px;
+  --head-h: 36px;
+  --head-w: 22px;
+  --shaft-w: 16px;
+  position: fixed;
+  z-index: 35;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.screen-arrow.is-hidden {
+  visibility: hidden;
+}
+
+.screen-shaft {
+  position: absolute;
+  width: var(--shaft-w);
+  height: var(--shaft);
+  left: calc(var(--shaft-w) / -2);
+  top: 0;
+  border-radius: 8px;
+  background: #0c2340;
+}
+
+.screen-head {
+  position: absolute;
+  left: calc(var(--head-w) * -1);
+  top: calc(var(--shaft) - 2px);
+  width: 0;
+  height: 0;
+  border-left: var(--head-w) solid transparent;
+  border-right: var(--head-w) solid transparent;
+  border-top: var(--head-h) solid #e4572e;
 }
 
 .face-pointer-label {
-  margin: -0.7rem 0 0 -1.6rem;
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  top: 0;
+  margin: 0;
   padding: 2px 7px;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.96);
@@ -881,15 +980,127 @@ h1 {
   line-height: 1.2;
   color: var(--ink);
   white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.edge-tab {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: #f0c84a;
+  border: 3px solid #fff;
+  pointer-events: none;
+}
+
+.tab-back {
+  width: 70px;
+  height: 18px;
+  margin: -9px 0 0 -35px;
+  box-shadow: 0 0 0 3px #e4572e, 0 0 10px rgba(228, 87, 46, 0.8);
+  transform: translate3d(0, -50px, -50px) rotateX(90deg);
+}
+
+.tab-left,
+.tab-right {
+  width: 16px;
+  height: 28px;
+  margin: -14px 0 0 -8px;
+  box-shadow: 0 0 0 3px #0f766e, 0 0 10px rgba(15, 118, 110, 0.8);
+}
+
+/* Outer back corner of the top face: left of UBL, right of UBR. */
+.tab-left {
+  transform: translate3d(-48px, -44px, -26px) rotateX(90deg);
+}
+
+.tab-right {
+  transform: translate3d(48px, -44px, -26px) rotateX(90deg);
+}
+
+.edge-strip,
+.edge-caption {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+
+.edge-strip {
+  background: #f0c84a;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 3px #e4572e, 0 0 12px rgba(228, 87, 46, 0.75);
+}
+
+.edge-caption {
+  margin: 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.strip-ubl-back {
+  width: 52px;
+  height: 18px;
+  margin: -9px 0 0 -26px;
+  transform: translate3d(-42px, -86px, -102px) rotateX(90deg);
+}
+
+.caption-back {
+  transform: translate3d(-8px, -98px, -118px) rotateX(90deg);
+}
+
+.strip-ubl-left,
+.strip-ubr-right {
+  width: 14px;
+  height: 46px;
+  margin: -23px 0 0 -7px;
+  box-shadow: 0 0 0 3px #0f766e, 0 0 12px rgba(15, 118, 110, 0.7);
+}
+
+.strip-ubl-left {
+  transform: translate3d(-98px, -92px, -42px) rotateX(90deg);
+}
+
+.strip-ubr-right {
+  transform: translate3d(98px, -92px, -42px) rotateX(90deg);
+}
+
+.caption-right {
+  transform: translate3d(108px, 16px, 12px) rotateY(-90deg);
+}
+
+.caption-down {
+  transform: translate3d(28px, 86px, 28px) rotateX(-90deg);
+}
+
+.cube-orbit[data-marker="yellow2"] .strip-ubl-back,
+.cube-orbit[data-marker="yellow0"] .strip-ubl-left,
+.cube-orbit[data-marker="yellow0"] .strip-ubr-right {
+  display: block;
 }
 
 .viz-tools {
   display: flex;
   align-items: center;
   justify-content: center;
+  justify-self: center;
+  width: auto;
   flex-wrap: wrap;
   gap: 0.45rem 0.85rem;
-  margin-top: 0.15rem;
+  margin-top: 0.35rem;
+}
+
+.cube-orbit[data-marker="yellow2"],
+.cube-orbit[data-marker="yellow0"] {
+  margin-top: 0.6rem;
+  margin-bottom: 5.2rem;
 }
 
 .view-reset {
@@ -921,6 +1132,20 @@ h1 {
     width: 158px;
     height: 158px;
     margin-bottom: 2.4rem;
+  }
+
+  .cube-orbit[data-marker="down"] {
+    margin-top: 2.8rem;
+  }
+
+  .cube-orbit[data-marker="yellow2"],
+  .cube-orbit[data-marker="yellow0"] {
+    margin-top: 2.5rem;
+    margin-bottom: 5.6rem;
+  }
+
+  .cube-orbit[data-marker="yellow0"] {
+    margin-top: 3.3rem;
   }
 
   .viz-tools {
@@ -1149,7 +1374,7 @@ h1 {
           <div class="rail-fill" id="rail-fill"></div>
         </div>
         <div class="mast-end">
-          <p class="app-version" id="app-version" hidden>v1.18</p>
+          <p class="app-version" id="app-version" hidden>v1.19</p>
           <p class="step-count" id="step-count">1 / 7</p>
         </div>
       </header>
@@ -1190,26 +1415,13 @@ h1 {
           <div class="cube-orbit" id="cube-orbit" data-hint="">
             <div class="cube-rig" id="cube-rig">
               <div class="cube" id="cube" aria-hidden="true"></div>
-              <div class="face-pointer" aria-hidden="true">
-                <svg viewBox="0 0 48 78">
-                  <path
-                    d="M24 70 L24 30"
-                    fill="none"
-                    stroke="#0c2340"
-                    stroke-width="9"
-                    stroke-linecap="round"
-                  />
-                  <path
-                    d="M6 36 L24 8 L42 36 Z"
-                    fill="#e4572e"
-                    stroke="#0c2340"
-                    stroke-width="3"
-                    stroke-linejoin="round"
-                  />
-                </svg>
+              <div class="face-pointer" id="face-pointer" aria-hidden="true">
+                <div class="face-tail-anchor" id="face-tail-anchor"></div>
               </div>
-              <div class="face-label-anchor">
-                <p class="face-pointer-label" id="face-pointer-label">朝自己</p>
+              <div class="edge-markers" aria-hidden="true">
+                <div class="edge-strip strip-ubl-back"></div>
+                <div class="edge-strip strip-ubl-left"></div>
+                <div class="edge-strip strip-ubr-right"></div>
               </div>
             </div>
           </div>
@@ -1256,14 +1468,16 @@ h1 {
               <div class="play-speed-row">
                 <span aria-hidden="true">慢</span>
                 <div class="play-speed-slider">
+                  <div class="play-speed-track" aria-hidden="true">
+                    <div class="play-speed-fill" id="play-speed-fill"></div>
+                  </div>
                   <input
                     type="range"
-                    id="play-speed-range"
-                    min="1"
-                    max="8"
-                    step="1"
-                    value="4"
-                    dir="rtl"
+                  id="play-speed-range"
+                  min="1"
+                  max="8"
+                  step="1"
+                  value="5"
                     aria-labelledby="play-speed-label"
                     aria-describedby="play-speed-value"
                   />
@@ -1290,11 +1504,19 @@ h1 {
         · 圖示為本站重繪
       </footer>
     </main>
+    <p class="face-pointer-label" id="face-pointer-label">面向你</p>
+    <div class="screen-arrow" id="screen-arrow" aria-hidden="true">
+      <div class="screen-shaft"></div>
+      <div class="screen-head"></div>
+    </div>
+    <p class="edge-caption caption-back" id="caption-back">背後</p>
+    <p class="edge-caption caption-right" id="caption-right">右面</p>
+    <p class="edge-caption caption-down" id="caption-down">下面</p>
 
     <script>
 (() => {
   /** Semver-style app version (major.minor). Bump minor on each ship: 1.1, 1.2, … */
-  const APP_VERSION = "1.18";
+  const APP_VERSION = "1.19";
 
   /**
    * Sticker colour IDs → CSS classes. Face arrays store these keys
@@ -1371,7 +1593,8 @@ h1 {
       focusClass: "is-focus",
       // CSS rotateY(+): L toward camera — yaw negative to face R.
       // Strong U+R: R white @DFR nearly face-on with U whites.
-      view: { x: -30, y: -75 },
+      // Least yaw that still faces R (test: y <= -60) so green front stays visible.
+      view: { x: -20, y: -60 },
       // Setup leaves white on R at DFR; insert is R' D' R (D' variant of core R' D R).
       alg: ["R'", "D'", "R"],
       algLabel: "白在右側 · R' D' R",
@@ -1382,6 +1605,9 @@ h1 {
       tip: `白貼紙朝<strong>前面</strong>（圖中高亮）。先 <strong>D'</strong> 對齊，再做核心手法 <strong>R' D R</strong>，插入<strong>右上前</strong>。`,
       focus: [{ face: "F", x: 1, y: -1, z: 1 }],
       focusClass: "is-focus",
+      // Three-quarter front: green faces the camera, lower white stays visible,
+      // and the outward arrow leaves the upper face instead of lying on that white.
+      view: { x: -22, y: 36 },
       // D' then core R' D R.
       alg: ["D'", "R'", "D", "R"],
       algLabel: "白在前面 · D' → R' D R",
@@ -1392,6 +1618,8 @@ h1 {
       tip: `白貼紙朝<strong>下面</strong>（圖中高亮）。先做核心手法 <strong>R' D R</strong>，再 <strong>D2</strong>，接著用右側手法 <strong>R' D' R</strong> 插入<strong>右上前</strong>。`,
       focus: [{ face: "D", x: 1, y: -1, z: 1 }],
       focusClass: "is-focus",
+      // Positive pitch looks up at the underside so the bottom white is visible.
+      view: { x: 24, y: -46 },
       // White-down: core R'DR, then D2 + side insert (same R'DR family; not D R2).
       alg: ["R'", "D", "R", "D2", "R'", "D'", "R"],
       algLabel: "白在下面 · R' D R → D2 → R' D' R",
@@ -1428,10 +1656,11 @@ h1 {
     "2": {
       hold: "2 黃 · 左上角背後必須是黃",
       tip: `兩格黃：拿法要讓<strong>左上角那塊的黃色朝背後</strong>（圖中高亮背面），再轉公式 2，會變成「1 黃」。`,
-      focus: [{ face: "B", x: -1, y: 1, z: -1 }],
+      // No vertical-face outline: the back yellow is the flat strip on the far edge.
+      focus: [],
       focusClass: "is-focus",
-      // Between L (+90) and B (+180): the back of the top-left corner faces the camera.
-      view: { x: -42, y: 152 },
+      // Straight top-down from the front: far edge of the top is the back.
+      view: { x: -70, y: 0 },
     },
     "0": {
       hold: "0 黃 · 後排兩格都不要黃",
@@ -1442,6 +1671,8 @@ h1 {
         { face: "R", x: 1, y: 1, z: -1 },
       ],
       focusClass: "is-focus-avoid",
+      // Steeper top-down from the front: big U face, thin F strip on the near edge.
+      view: { x: -78, y: 0 },
     },
   };
 
@@ -1471,7 +1702,7 @@ h1 {
       id: "notation",
       title: "先認得轉法符號",
       body: `<strong>R / R'</strong> 右面順／逆 · <strong>U / U'</strong> 上面 · <strong>F / F'</strong> 前面 · <strong>L</strong> 左面。加 <strong>2</strong> 表示轉半圈。原站編號：1=R' 2=U' 3=F' 4=R 5=U 6=F 7=L。`,
-      hold: "白面朝上 · 綠面朝自己",
+      hold: "白面朝上 · 綠面面向你",
       hint: "U",
       showAlg: "both",
       cases: null,
@@ -1481,7 +1712,7 @@ h1 {
       id: "step1",
       title: "第一步：一面轉好",
       body: `白面朝上。先轉到白層<strong>右下前不是白色</strong>，再依白貼紙朝向選情況；下層白角可先轉 D 對齊同一柱。完成時四個白貼紙都朝上。`,
-      hold: "白面朝上 · 綠面朝自己",
+      hold: "白面朝上 · 綠面面向你",
       hint: "U",
       showAlg: "case",
       cases: ["stuck", "down", "side", "front"],
@@ -1595,6 +1826,10 @@ h1 {
     btnRestore: document.getElementById("btn-restore"),
     btnResetView: document.getElementById("btn-reset-view"),
     facePointerLabel: document.getElementById("face-pointer-label"),
+    facePointer: document.getElementById("face-pointer"),
+    faceTailAnchor: document.getElementById("face-tail-anchor"),
+    screenArrow: document.getElementById("screen-arrow"),
+    playSpeedFill: document.getElementById("play-speed-fill"),
     btnPrev: document.getElementById("btn-prev"),
     btnNext: document.getElementById("btn-next"),
     algActionsShared: document.getElementById("alg-actions-shared"),
@@ -1895,6 +2130,15 @@ h1 {
     return window.matchMedia("(max-width: 720px)").matches ? 0.72 : 1;
   }
 
+  function viewScreenShift() {
+    const marker = els.cubeOrbit?.dataset.marker || "";
+    const mobile = window.matchMedia("(max-width: 720px)").matches;
+    if (marker === "down" && mobile) return "translate(10px, 34px) ";
+    if (marker === "side" && mobile) return "translate(34px, 0) ";
+    if (marker === "front" && mobile) return "translate(-28px, 0) ";
+    return "";
+  }
+
   function applyCubeView(animate) {
     const rig = els.cubeRig || els.cube;
     if (animate && !reducedMotion) {
@@ -1903,11 +2147,371 @@ h1 {
     } else {
       rig.style.transition = "none";
     }
-    rig.style.transform = `rotateX(${viewX}deg) rotateY(${viewY}deg) scale(${viewScale()})`;
-    if (els.facePointerLabel) {
-      /* Cancel the rig yaw/pitch so the words stay readable while the
-         anchor keeps them on the green face. */
-      els.facePointerLabel.style.transform = `rotateY(${-viewY}deg) rotateX(${-viewX}deg)`;
+    syncSceneMarkers();
+    rig.style.transform = `${viewScreenShift()}rotateX(${viewX}deg) rotateY(${viewY}deg) scale(${viewScale()})`;
+    placeFacingLabel();
+    if (rig._viewEnd) {
+      rig.removeEventListener("transitionend", rig._viewEnd);
+      rig._viewEnd = null;
+    }
+    if (animate && !reducedMotion) {
+      const onEnd = (event) => {
+        if (event.target !== rig || event.propertyName !== "transform") return;
+        rig.removeEventListener("transitionend", onEnd);
+        if (rig._viewEnd === onEnd) rig._viewEnd = null;
+        placeFacingLabel();
+      };
+      rig._viewEnd = onEnd;
+      rig.addEventListener("transitionend", onEnd);
+    }
+  }
+
+  function syncSceneMarkers() {
+    const step = steps[stepIndex];
+    let marker = "";
+    if (step?.id === "step3" && caseId === "2") marker = "yellow2";
+    else if (step?.id === "step3" && caseId === "0") marker = "yellow0";
+    else if (step?.id === "step1" && caseId === "side") marker = "side";
+    else if (step?.id === "step1" && caseId === "down") marker = "down";
+    else if (step?.id === "step1" && caseId === "front") marker = "front";
+    if (els.cubeOrbit) els.cubeOrbit.dataset.marker = marker;
+    if (cubieNodes.length) mountEdgeTabs();
+  }
+
+  /** +Z of the green face after the rig's rotateX(viewX) rotateY(viewY). */
+  function greenFaceFacing() {
+    const vx = (viewX * Math.PI) / 180;
+    const vy = (viewY * Math.PI) / 180;
+    return Math.cos(vy) * Math.cos(vx);
+  }
+
+  /**
+   * Screen direction of the green face's outward normal (+Z) after
+   * rotateX(viewX) rotateY(viewY). CSS Y is down.
+   */
+  function screenOutward() {
+    const vx = (viewX * Math.PI) / 180;
+    const vy = (viewY * Math.PI) / 180;
+    const dx = Math.sin(vy);
+    const dy = -Math.cos(vy) * Math.sin(vx);
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: dx / len, y: dy / len };
+  }
+
+  function arrowSize() {
+    const shaft = Math.max(60, Math.round(100 * viewScale()));
+    return {
+      shaft,
+      headH: Math.max(22, Math.round(shaft * 0.36)),
+      headW: Math.max(14, Math.round(shaft * 0.22)),
+      shaftW: Math.max(12, Math.round(shaft * 0.16)),
+    };
+  }
+
+  function boxHits(x, y, w, h, rect, pad = 4) {
+    if (!rect) return false;
+    return (
+      x + w / 2 > rect.left - pad &&
+      x - w / 2 < rect.right + pad &&
+      y + h / 2 > rect.top - pad &&
+      y - h / 2 < rect.bottom + pad
+    );
+  }
+
+  /**
+   * Where the arrow root sits: the center of the green face.
+   * Sticker bounding-box corners are not on the tilted face, so the root
+   * is the 3D tail anchor, which stays on that face while the cube is dragged.
+   */
+  function greenRoot() {
+    const tail = els.faceTailAnchor?.getBoundingClientRect();
+    if (!tail) return { x: 0, y: 0 };
+    return { x: tail.left + tail.width / 2, y: tail.top + tail.height / 2 };
+  }
+
+  /**
+   * 「面向你」 sits outside the cube, in the viz, below the header.
+   * The arrow is a screen-facing shaft and head along the green face's
+   * outward normal, so the head stays fully visible. It hides only when
+   * that face points away from the camera.
+   */
+  function placeFacingLabel() {
+    const label = els.facePointerLabel;
+    const arrow = els.screenArrow;
+    const cube = els.cube;
+    if (!label || !arrow || !cube) return;
+    label.textContent = "面向你";
+    const facing = greenFaceFacing();
+    const show = facing > 0.02;
+    arrow.classList.toggle("is-hidden", !show);
+    if (!show) {
+      label.style.visibility = "hidden";
+      placeBackCaption();
+      placeCaseCaption();
+      return;
+    }
+    const dir = screenOutward();
+    const size = arrowSize();
+    const start = greenRoot();
+    arrow.style.setProperty("--shaft", `${size.shaft}px`);
+    arrow.style.setProperty("--head-h", `${size.headH}px`);
+    arrow.style.setProperty("--head-w", `${size.headW}px`);
+    arrow.style.setProperty("--shaft-w", `${size.shaftW}px`);
+    // CSS rotate is clockwise; local +Y must land on (dir.x, dir.y).
+    const deg = (Math.atan2(-dir.x, dir.y) * 180) / Math.PI;
+    arrow.style.left = `${start.x}px`;
+    arrow.style.top = `${start.y}px`;
+    arrow.style.transform = `rotate(${deg}deg)`;
+    const reach = size.shaft + size.headH;
+    const tip = { x: start.x + dir.x * reach, y: start.y + dir.y * reach };
+    label.style.visibility = "visible";
+    const bounds = stickerBounds();
+    const lw = label.offsetWidth || 72;
+    const lh = label.offsetHeight || 24;
+    const headBox = arrow.querySelector(".screen-head")?.getBoundingClientRect();
+    const shaftBox = arrow.querySelector(".screen-shaft")?.getBoundingClientRect();
+    const viz = document.querySelector(".viz")?.getBoundingClientRect();
+    const mast = document.querySelector(".mast")?.getBoundingClientRect();
+    const resetBox = document.getElementById("btn-reset-view")?.getBoundingClientRect();
+    const minX = (viz?.left ?? 8) + lw / 2 + 4;
+    const maxX = (viz?.right ?? window.innerWidth) - lw / 2 - 4;
+    const minY = Math.max(mast?.bottom ?? 8, viz?.top ?? 8) + lh / 2 + 4;
+    const maxY = Math.min(
+      (viz?.bottom ?? window.innerHeight) - lh / 2 - 4,
+      (resetBox?.top ?? window.innerHeight) - lh / 2 - 6
+    );
+    const hitsArrow = (x, y) =>
+      boxHits(x, y, lw, lh, headBox, 4) || boxHits(x, y, lw, lh, shaftBox, 2);
+    const hitsCube = (x, y) => bounds && boxHits(x, y, lw, lh, bounds, 2);
+    const inSafe = (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY;
+    const along = Math.abs(dir.x) * (lw / 2) + Math.abs(dir.y) * (lh / 2);
+    const gap = 8;
+    let x = tip.x + dir.x * (gap + along);
+    let y = tip.y + dir.y * (gap + along);
+    let placed = inSafe(x, y) && !hitsArrow(x, y) && !hitsCube(x, y);
+    if (!placed) {
+      const perpX = -dir.y;
+      const perpY = dir.x;
+      const side = Math.abs(perpX) * (lw / 2) + Math.abs(perpY) * (lh / 2) + size.shaftW / 2 + 10;
+      const anchor = size.shaft * 0.32;
+      const ax = start.x + dir.x * anchor;
+      const ay = start.y + dir.y * anchor;
+      const cx = bounds ? (bounds.left + bounds.right) / 2 : start.x;
+      const cy = bounds ? (bounds.top + bounds.bottom) / 2 : start.y;
+      const away = perpX * (ax - cx) + perpY * (ay - cy) >= 0 ? 1 : -1;
+      const signs = [away, -away];
+      for (const sign of signs) {
+        let sx = ax + perpX * sign * side;
+        let sy = ay + perpY * sign * side;
+        for (let i = 0; i < 6 && (hitsArrow(sx, sy) || hitsCube(sx, sy)); i += 1) {
+          sx += perpX * sign * 10;
+          sy += perpY * sign * 8;
+        }
+        if (inSafe(sx, sy) && !hitsArrow(sx, sy) && !hitsCube(sx, sy)) {
+          x = sx;
+          y = sy;
+          placed = true;
+          break;
+        }
+      }
+    }
+    if (!placed) {
+      x = Math.max(minX, Math.min(maxX, x));
+      y = Math.max(minY, Math.min(maxY, y));
+      for (let i = 0; i < 8 && hitsArrow(x, y); i += 1) {
+        x += dir.x * 8;
+        y += dir.y * 8;
+      }
+      x = Math.max(minX, Math.min(maxX, x));
+      y = Math.max(minY, Math.min(maxY, y));
+    }
+    label.style.left = `${x}px`;
+    label.style.top = `${y}px`;
+    reserveBelowArrow(tip.x, tip.y);
+    placeBackCaption();
+    placeCaseCaption();
+  }
+
+  /** Keep a downward arrow's head above 返正, and inside the viz. */
+  function reserveBelowArrow(tipX, tipY) {
+    const orbit = els.cubeOrbit;
+    const reset = document.getElementById("btn-reset-view");
+    const viz = document.querySelector(".viz");
+    if (!orbit || !reset || !viz) return;
+    const marker = orbit.dataset.marker || "";
+    if (orbit.dataset.marginMarker !== marker) {
+      orbit.style.marginBottom = "";
+      orbit._arrowPad = 0;
+      orbit.dataset.marginBase = String(parseFloat(getComputedStyle(orbit).marginBottom) || 0);
+      orbit.dataset.marginMarker = marker;
+    }
+    const base = parseFloat(orbit.dataset.marginBase) || 0;
+    const pad = orbit._arrowPad || 0;
+    const resetBox = reset.getBoundingClientRect();
+    const naturalReset = resetBox.top - pad;
+    const hitsButton = tipX > resetBox.left - 36 && tipX < resetBox.right + 36;
+    const extra = hitsButton ? Math.max(0, Math.ceil(tipY + 16 - naturalReset)) : 0;
+    orbit._arrowPad = extra;
+    orbit.style.marginBottom = `${base + extra}px`;
+    const vizPad = viz._arrowPad || 0;
+    const naturalBottom = viz.getBoundingClientRect().bottom - vizPad;
+    const vizExtra = Math.max(0, Math.ceil(tipY + 10 - naturalBottom));
+    viz._arrowPad = vizExtra;
+    viz.style.paddingBottom = vizExtra ? `${vizExtra}px` : "";
+  }
+
+  function stickerBounds() {
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    document.querySelectorAll(".sticker").forEach((sticker) => {
+      if (sticker.hidden) return;
+      const rect = sticker.getBoundingClientRect();
+      if (rect.width < 2) return;
+      left = Math.min(left, rect.left);
+      top = Math.min(top, rect.top);
+      right = Math.max(right, rect.right);
+      bottom = Math.max(bottom, rect.bottom);
+    });
+    if (!Number.isFinite(left)) return null;
+    return { left, top, right, bottom };
+  }
+
+  function clampCaption(x, y, w, h, viz, mast) {
+    const minX = (viz?.left ?? 8) + w / 2 + 4;
+    const maxX = (viz?.right ?? window.innerWidth) - w / 2 - 4;
+    const minY = Math.max(mast?.bottom ?? 8, viz?.top ?? 8) + h / 2 + 4;
+    const maxY = (viz?.bottom ?? window.innerHeight) - h / 2 - 4;
+    return {
+      x: Math.max(minX, Math.min(maxX, x)),
+      y: Math.max(minY, Math.min(maxY, y)),
+    };
+  }
+
+  function captionHits(x, y, w, h, rect) {
+    if (!rect || rect.width < 1) return false;
+    const pad = 2;
+    return (
+      x + w / 2 > rect.left - pad &&
+      x - w / 2 < rect.right + pad &&
+      y + h / 2 > rect.top - pad &&
+      y - h / 2 < rect.bottom + pad
+    );
+  }
+
+  function placeBackCaption() {
+    const cap = document.getElementById("caption-back");
+    if (!cap) return;
+    const marker = els.cubeOrbit?.dataset.marker || "";
+    if (marker !== "yellow2" && marker !== "yellow0") {
+      cap.style.display = "none";
+      return;
+    }
+    cap.style.display = "block";
+    const bounds = stickerBounds();
+    if (!bounds) return;
+    const w = cap.offsetWidth || 48;
+    const h = cap.offsetHeight || 22;
+    const viz = document.querySelector(".viz")?.getBoundingClientRect();
+    const mast = document.querySelector(".mast")?.getBoundingClientRect();
+    let x;
+    let y;
+    const reset = document.getElementById("btn-reset-view")?.getBoundingClientRect();
+    if (marker === "yellow2") {
+      const tab = document.querySelector(".tab-back");
+      const rect = tab?.getBoundingClientRect();
+      if (rect && rect.width > 1) {
+        x = rect.left - w / 2 - 8;
+        y = rect.top - h / 2 - 4;
+        let pos = clampCaption(x, y, w, h, viz, mast);
+        if (captionHits(pos.x, pos.y, w, h, rect) || (bounds && pos.y > bounds.top + 6)) {
+          pos = clampCaption(rect.left - w / 2 - 8, rect.top + rect.height / 2, w, h, viz, mast);
+        }
+        x = pos.x;
+        y = pos.y;
+      } else {
+        x = (bounds.left + bounds.right) / 2;
+        y = bounds.top - h / 2 - 10;
+      }
+    } else {
+      const tabs = [...document.querySelectorAll(".edge-tab")]
+        .map((node) => node.getBoundingClientRect())
+        .filter((rect) => rect.width > 1 || rect.height > 1);
+      const farTop = Math.min(bounds.top, ...tabs.map((rect) => rect.top));
+      x = (bounds.left + bounds.right) / 2;
+      y = farTop - h / 2 - 12;
+    }
+    const minX = (viz?.left ?? 8) + w / 2 + 4;
+    const maxX = (viz?.right ?? window.innerWidth) - w / 2 - 4;
+    const minY = Math.max(mast?.bottom ?? 8, viz?.top ?? 8) + h / 2 + 4;
+    const maxY = Math.min(
+      (viz?.bottom ?? window.innerHeight) - h / 2 - 4,
+      (reset?.top ?? window.innerHeight) - h / 2 - 8
+    );
+    x = Math.max(minX, Math.min(maxX, x));
+    y = Math.max(minY, Math.min(maxY, y));
+    cap.style.position = "fixed";
+    cap.style.zIndex = "39";
+    cap.style.transform = "translate(-50%, -50%)";
+    cap.style.left = `${x}px`;
+    cap.style.top = `${y}px`;
+  }
+
+  function placeCaseCaption() {
+    const marker = els.cubeOrbit?.dataset.marker || "";
+    const cap =
+      marker === "down"
+        ? document.getElementById("caption-down")
+        : marker === "side"
+          ? document.getElementById("caption-right")
+          : null;
+    ["caption-down", "caption-right"].forEach((id) => {
+      const node = document.getElementById(id);
+      if (node && node !== cap) node.style.display = "none";
+    });
+    if (!cap) return;
+    cap.style.display = "block";
+    const focus = document.querySelector(".sticker.is-focus");
+    if (!focus) return;
+    const rect = focus.getBoundingClientRect();
+    const w = cap.offsetWidth || 40;
+    const h = cap.offsetHeight || 22;
+    let x = rect.left + rect.width / 2;
+    let y = rect.bottom + h / 2 + 8;
+    if (marker === "side") {
+      x = rect.right + w / 2 + 8;
+      y = rect.top + rect.height / 2;
+    }
+    const mast = document.querySelector(".mast")?.getBoundingClientRect();
+    const reset = document.getElementById("btn-reset-view")?.getBoundingClientRect();
+    if (reset && y + h / 2 > reset.top - 6) {
+      x = rect.right + w / 2 + 10;
+      y = Math.min(y, reset.top - h / 2 - 8);
+    }
+    x = Math.max(8 + w / 2, Math.min(window.innerWidth - 8 - w / 2, x));
+    y = Math.max((mast?.bottom || 8) + h / 2 + 4, Math.min((reset?.top || window.innerHeight) - h / 2 - 6, y));
+    cap.style.position = "fixed";
+    cap.style.zIndex = "39";
+    cap.style.transform = "translate(-50%, -50%)";
+    cap.style.left = `${x}px`;
+    cap.style.top = `${y}px`;
+  }
+
+  function mountEdgeTabs() {
+    document.querySelectorAll(".edge-tab").forEach((node) => node.remove());
+    const marker = els.cubeOrbit?.dataset.marker || "";
+    const add = (index, className) => {
+      const cubie = cubieNodes[index];
+      if (!cubie) return;
+      const tab = document.createElement("div");
+      tab.className = `edge-tab ${className}`;
+      cubie.appendChild(tab);
+    };
+    if (marker === "yellow2") add(0, "tab-back");
+    if (marker === "yellow0") {
+      add(0, "tab-left");
+      add(1, "tab-right");
     }
   }
 
@@ -2634,21 +3238,25 @@ h1 {
       Math.min(PLAY_STEP_SEC_MAX, Math.round(playStepSec))
     );
     playStepSec = sec;
-    if (els.playSpeedRange) els.playSpeedRange.value = String(sec);
     if (!els.playSpeedValue || !els.playSpeedRange) return;
+    // Slider is left-to-right: raw 1 = 8 秒 (慢, left), raw 8 = 1 秒 (快, right).
+    const raw = 9 - sec;
+    els.playSpeedRange.value = String(raw);
     els.playSpeedValue.textContent = `${sec} 秒／步`;
     const min = Number(els.playSpeedRange.min);
     const max = Number(els.playSpeedRange.max);
-    // dir=rtl: max (慢) sits on the left, min (快) on the right.
-    const fromLeft = max === min ? 0 : (max - sec) / (max - min);
+    const fromLeft = max === min ? 0 : (raw - min) / (max - min);
     const pct = Math.max(0, Math.min(100, fromLeft * 100));
     els.playSpeedValue.style.left = `${pct}%`;
     els.playSpeedValue.style.transform = `translateX(-${pct}%)`;
+    els.playSpeedRange.style.setProperty("--fill", `${pct}%`);
+    if (els.playSpeedFill) els.playSpeedFill.style.width = `${pct}%`;
   }
 
   if (els.playSpeedRange) {
     els.playSpeedRange.addEventListener("input", () => {
-      playStepSec = Number(els.playSpeedRange.value) || PLAY_STEP_SEC_DEFAULT;
+      const raw = Number(els.playSpeedRange.value) || 5;
+      playStepSec = 9 - raw;
       syncPlaySpeedUi();
     });
     syncPlaySpeedUi();
