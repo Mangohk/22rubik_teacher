@@ -908,7 +908,7 @@ h1 {
   top: 50%;
   width: 0;
   height: 0;
-  transform: translateZ(84px);
+  transform: translate3d(30px, -32px, 84px);
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   pointer-events: none;
@@ -1003,18 +1003,19 @@ h1 {
 
 .tab-left,
 .tab-right {
-  width: 18px;
-  height: 70px;
-  margin: -35px 0 0 -9px;
+  width: 16px;
+  height: 28px;
+  margin: -14px 0 0 -8px;
   box-shadow: 0 0 0 3px #0f766e, 0 0 10px rgba(15, 118, 110, 0.8);
 }
 
+/* Outer back corner of the top face: left of UBL, right of UBR. */
 .tab-left {
-  transform: translate3d(-52px, -50px, 0) rotateX(90deg);
+  transform: translate3d(-48px, -44px, -26px) rotateX(90deg);
 }
 
 .tab-right {
-  transform: translate3d(52px, -50px, 0) rotateX(90deg);
+  transform: translate3d(48px, -44px, -26px) rotateX(90deg);
 }
 
 .edge-strip,
@@ -1670,8 +1671,8 @@ h1 {
         { face: "R", x: 1, y: 1, z: -1 },
       ],
       focusClass: "is-focus-avoid",
-      // Same top-down-from-the-front camera as 2 黃. Far row is the back row.
-      view: { x: -70, y: 0 },
+      // Steeper top-down from the front: big U face, thin F strip on the near edge.
+      view: { x: -78, y: 0 },
     },
   };
 
@@ -2217,37 +2218,15 @@ h1 {
     );
   }
 
-  /** Middle of the green face's outer edge along the screen outward direction. */
-  function greenRim(dir) {
+  /**
+   * Where the arrow root sits: the center of the green face.
+   * Sticker bounding-box corners are not on the tilted face, so the root
+   * is the 3D tail anchor, which stays on that face while the cube is dragged.
+   */
+  function greenRoot() {
     const tail = els.faceTailAnchor?.getBoundingClientRect();
-    const origin = tail
-      ? { x: tail.left + tail.width / 2, y: tail.top + tail.height / 2 }
-      : { x: 0, y: 0 };
-    const pts = [];
-    document.querySelectorAll('.sticker[data-face="F"]').forEach((sticker) => {
-      if (sticker.hidden) return;
-      const rect = sticker.getBoundingClientRect();
-      if (rect.width < 1 && rect.height < 1) return;
-      [
-        [rect.left, rect.top],
-        [rect.right, rect.top],
-        [rect.left, rect.bottom],
-        [rect.right, rect.bottom],
-        [(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2],
-      ].forEach(([x, y]) => pts.push({ x, y }));
-    });
-    if (!pts.length) return origin;
-    let bestDot = -Infinity;
-    pts.forEach((p) => {
-      const dot = (p.x - origin.x) * dir.x + (p.y - origin.y) * dir.y;
-      if (dot > bestDot) bestDot = dot;
-    });
-    const edge = pts.filter((p) => bestDot - ((p.x - origin.x) * dir.x + (p.y - origin.y) * dir.y) < 8);
-    const n = edge.length || 1;
-    return {
-      x: edge.reduce((sum, p) => sum + p.x, 0) / n,
-      y: edge.reduce((sum, p) => sum + p.y, 0) / n,
-    };
+    if (!tail) return { x: 0, y: 0 };
+    return { x: tail.left + tail.width / 2, y: tail.top + tail.height / 2 };
   }
 
   /**
@@ -2273,11 +2252,7 @@ h1 {
     }
     const dir = screenOutward();
     const size = arrowSize();
-    const rim = greenRim(dir);
-    const start = {
-      x: rim.x + dir.x * 8,
-      y: rim.y + dir.y * 8,
-    };
+    const start = greenRoot();
     arrow.style.setProperty("--shaft", `${size.shaft}px`);
     arrow.style.setProperty("--head-h", `${size.headH}px`);
     arrow.style.setProperty("--head-w", `${size.headW}px`);
