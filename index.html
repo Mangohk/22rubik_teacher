@@ -901,40 +901,73 @@ h1 {
   overflow: hidden;
 }
 
-/* Arrow tail sits on the green (F) face. rotateX(-90) swings the
-   arrowhead (top of the SVG) out toward the viewer, not into the cube. */
+/* Anchored on the upper green face, clear of the lower-right front sticker.
+   +Y of the shaft becomes +Z (out of the face, toward the viewer) after rotateX(90). */
 .face-pointer {
+  --shaft: 100px;
   position: absolute;
   left: 50%;
   top: 50%;
   width: 0;
   height: 0;
-  transform: translateZ(86px);
+  transform: translate3d(-18px, -64px, 84px);
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   pointer-events: none;
   z-index: 6;
 }
 
-.face-pointer svg {
-  position: absolute;
-  width: 86px;
-  height: 136px;
-  left: -43px;
-  top: -136px;
-  transform-origin: 50% 100%;
-  transform: rotateX(-90deg);
-  overflow: visible;
+.face-pointer.is-hidden {
+  visibility: hidden;
 }
 
-.face-label-anchor {
+.arrow-out {
   position: absolute;
   left: 0;
   top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: rotateX(90deg);
+  transform-style: preserve-3d;
+}
+
+.arrow-shaft {
+  position: absolute;
+  width: 16px;
+  height: var(--shaft);
+  left: -8px;
+  top: 0;
+  border-radius: 8px;
+  background: #0c2340;
+}
+
+.arrow-head {
+  position: absolute;
+  left: -22px;
+  top: calc(var(--shaft) - 4px);
+  width: 0;
+  height: 0;
+  border-left: 22px solid transparent;
+  border-right: 22px solid transparent;
+  border-top: 36px solid #e4572e;
+}
+
+.face-label-anchor,
+.face-tail-anchor {
+  position: absolute;
   width: 2px;
   height: 2px;
-  transform: translateZ(136px);
   pointer-events: none;
+}
+
+.face-label-anchor {
+  /* Tip of the head. Parent .arrow-out rotateX(90) maps +Y to +Z. */
+  transform: translateY(calc(var(--shaft) + 32px));
+}
+
+.face-tail-anchor {
+  transform: translateZ(2px);
 }
 
 .face-pointer-label {
@@ -1054,25 +1087,20 @@ h1 {
 }
 
 .cube-orbit[data-marker="yellow2"] .strip-ubl-back,
-.cube-orbit[data-marker="yellow2"] .caption-back,
 .cube-orbit[data-marker="yellow0"] .strip-ubl-left,
-.cube-orbit[data-marker="yellow0"] .strip-ubr-right,
-.cube-orbit[data-marker="yellow0"] .caption-back,
-.cube-orbit[data-marker="side"] .caption-right,
-.cube-orbit[data-marker="down"] .caption-down {
+.cube-orbit[data-marker="yellow0"] .strip-ubr-right {
   display: block;
 }
 
 .viz-tools {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  justify-self: start;
-  width: 100%;
+  justify-content: center;
+  justify-self: center;
+  width: auto;
   flex-wrap: wrap;
   gap: 0.45rem 0.85rem;
-  margin-top: 0.15rem;
-  padding-left: 0.25rem;
+  margin-top: 0.35rem;
 }
 
 .view-reset {
@@ -1104,6 +1132,10 @@ h1 {
     width: 158px;
     height: 158px;
     margin-bottom: 2.4rem;
+  }
+
+  .cube-orbit[data-marker="yellow2"] {
+    margin-top: 3.4rem;
   }
 
   .viz-tools {
@@ -1373,32 +1405,18 @@ h1 {
           <div class="cube-orbit" id="cube-orbit" data-hint="">
             <div class="cube-rig" id="cube-rig">
               <div class="cube" id="cube" aria-hidden="true"></div>
-              <div class="face-pointer" aria-hidden="true">
-                <svg viewBox="0 0 48 78">
-                  <path
-                    d="M24 70 L24 30"
-                    fill="none"
-                    stroke="#0c2340"
-                    stroke-width="8"
-                    stroke-linecap="round"
-                  />
-                  <path
-                    d="M4 34 L24 6 L44 34 Z"
-                    fill="#e4572e"
-                    stroke="#0c2340"
-                    stroke-width="3"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <div class="face-label-anchor" id="face-label-anchor"></div>
+              <div class="face-pointer" id="face-pointer" aria-hidden="true">
+                <div class="arrow-out">
+                  <div class="arrow-shaft"></div>
+                  <div class="arrow-head"></div>
+                  <div class="face-label-anchor" id="face-label-anchor"></div>
+                </div>
+                <div class="face-tail-anchor" id="face-tail-anchor"></div>
               </div>
               <div class="edge-markers" aria-hidden="true">
                 <div class="edge-strip strip-ubl-back"></div>
-                <p class="edge-caption caption-back">背後</p>
                 <div class="edge-strip strip-ubl-left"></div>
                 <div class="edge-strip strip-ubr-right"></div>
-                <p class="edge-caption caption-right">右面</p>
-                <p class="edge-caption caption-down">下面</p>
               </div>
             </div>
           </div>
@@ -1482,6 +1500,9 @@ h1 {
       </footer>
     </main>
     <p class="face-pointer-label" id="face-pointer-label">面向你</p>
+    <p class="edge-caption caption-back" id="caption-back">背後</p>
+    <p class="edge-caption caption-right" id="caption-right">右面</p>
+    <p class="edge-caption caption-down" id="caption-down">下面</p>
 
     <script>
 (() => {
@@ -1575,8 +1596,9 @@ h1 {
       tip: `白貼紙朝<strong>前面</strong>（圖中高亮）。先 <strong>D'</strong> 對齊，再做核心手法 <strong>R' D R</strong>，插入<strong>右上前</strong>。`,
       focus: [{ face: "F", x: 1, y: -1, z: 1 }],
       focusClass: "is-focus",
-      // Nearly face-on to green so the outlined white reads as the front.
-      view: { x: -22, y: 8 },
+      // Three-quarter front: green faces the camera, lower white stays visible,
+      // and the outward arrow leaves the upper face instead of lying on that white.
+      view: { x: -22, y: 36 },
       // D' then core R' D R.
       alg: ["D'", "R'", "D", "R"],
       algLabel: "白在前面 · D' → R' D R",
@@ -1588,7 +1610,7 @@ h1 {
       focus: [{ face: "D", x: 1, y: -1, z: 1 }],
       focusClass: "is-focus",
       // Positive pitch looks up at the underside so the bottom white is visible.
-      view: { x: 64, y: 0 },
+      view: { x: 24, y: -46 },
       // White-down: core R'DR, then D2 + side insert (same R'DR family; not D R2).
       alg: ["R'", "D", "R", "D2", "R'", "D'", "R"],
       algLabel: "白在下面 · R' D R → D2 → R' D' R",
@@ -1629,7 +1651,7 @@ h1 {
       focus: [],
       focusClass: "is-focus",
       // High view from the front: far edge of the top is the back.
-      view: { x: -48, y: 10 },
+      view: { x: -70, y: 16 },
     },
     "0": {
       hold: "0 黃 · 後排兩格都不要黃",
@@ -1641,7 +1663,7 @@ h1 {
       ],
       focusClass: "is-focus-avoid",
       // Top-down from the back: both side yellows sit on the left and right edges.
-      view: { x: -48, y: 170 },
+      view: { x: -62, y: 176 },
     },
   };
 
@@ -1795,7 +1817,9 @@ h1 {
     btnRestore: document.getElementById("btn-restore"),
     btnResetView: document.getElementById("btn-reset-view"),
     facePointerLabel: document.getElementById("face-pointer-label"),
+    facePointer: document.getElementById("face-pointer"),
     faceLabelAnchor: document.getElementById("face-label-anchor"),
+    faceTailAnchor: document.getElementById("face-tail-anchor"),
     playSpeedFill: document.getElementById("play-speed-fill"),
     btnPrev: document.getElementById("btn-prev"),
     btnNext: document.getElementById("btn-next"),
@@ -2108,6 +2132,20 @@ h1 {
     rig.style.transform = `rotateX(${viewX}deg) rotateY(${viewY}deg) scale(${viewScale()})`;
     syncSceneMarkers();
     placeFacingLabel();
+    if (rig._viewEnd) {
+      rig.removeEventListener("transitionend", rig._viewEnd);
+      rig._viewEnd = null;
+    }
+    if (animate && !reducedMotion) {
+      const onEnd = (event) => {
+        if (event.target !== rig || event.propertyName !== "transform") return;
+        rig.removeEventListener("transitionend", onEnd);
+        if (rig._viewEnd === onEnd) rig._viewEnd = null;
+        placeFacingLabel();
+      };
+      rig._viewEnd = onEnd;
+      rig.addEventListener("transitionend", onEnd);
+    }
   }
 
   function syncSceneMarkers() {
@@ -2121,75 +2159,132 @@ h1 {
     if (cubieNodes.length) mountEdgeTabs();
   }
 
-  /** Keep 「面向你」 fully readable, just outside the cube, still on the green-face side. */
+  /** +Z of the green face after the rig's rotateX(viewX) rotateY(viewY). */
+  function greenFaceFacing() {
+    const vx = (viewX * Math.PI) / 180;
+    const vy = (viewY * Math.PI) / 180;
+    return Math.cos(vy) * Math.cos(vx);
+  }
+
+  /**
+   * 「面向你」 sits in the viz, below the header. The arrow stays on the
+   * green face and is hidden when that face is edge-on or the head would
+   * aim back into the cube.
+   */
   function placeFacingLabel() {
     const label = els.facePointerLabel;
-    const anchor = els.faceLabelAnchor;
+    const tipEl = els.faceLabelAnchor;
+    const tailEl = els.faceTailAnchor;
     const cube = els.cube;
-    if (!label || !anchor || !cube) return;
-    const facing =
-      Math.cos((viewY * Math.PI) / 180) * Math.cos((viewX * Math.PI) / 180);
-    const behind = facing < 0.08;
-    label.textContent = behind ? "綠面在後面" : "面向你";
-    const tip = anchor.getBoundingClientRect();
-    const cr = cube.getBoundingClientRect();
+    const pointer = els.facePointer;
+    if (!label || !tipEl || !cube) return;
+    label.textContent = "面向你";
+    const facing = greenFaceFacing();
+    const tip = tipEl.getBoundingClientRect();
+    const tail = (tailEl || tipEl).getBoundingClientRect();
+    const bounds = stickerBounds();
+    const cr = bounds || cube.getBoundingClientRect();
     const tipPt = { x: tip.left + tip.width / 2, y: tip.top + tip.height / 2 };
-    const center = { x: cr.left + cr.width / 2, y: cr.top + cr.height / 2 };
+    const tailPt = { x: tail.left + tail.width / 2, y: tail.top + tail.height / 2 };
+    const center = { x: (cr.left + cr.right) / 2, y: (cr.top + cr.bottom) / 2 };
+    const outX = tipPt.x - tailPt.x;
+    const outY = tipPt.y - tailPt.y;
+    const fromCenterX = tailPt.x - center.x;
+    const fromCenterY = tailPt.y - center.y;
+    const travel = Math.hypot(outX, outY);
+    const radial = Math.hypot(fromCenterX, fromCenterY) || 1;
+    // Hide only when the head clearly aims back into the cube. A short
+    // on-screen arrow (face toward the camera) is still outward.
+    const pointsOut =
+      travel < 14 || (outX * fromCenterX + outY * fromCenterY) / (travel * radial) > -0.2;
+    const showArrow = facing > 0.28 && pointsOut;
+    if (pointer) pointer.classList.toggle("is-hidden", !showArrow);
+    fitArrowClearOfReset(showArrow);
+    const tip2 = tipEl.getBoundingClientRect();
+    tipPt.x = tip2.left + tip2.width / 2;
+    tipPt.y = tip2.top + tip2.height / 2;
+    if (facing < 0.12) {
+      label.style.visibility = "hidden";
+      placeBackCaption();
+      placeCaseCaption();
+      return;
+    }
+    label.style.visibility = "visible";
     let dx = tipPt.x - center.x;
     let dy = tipPt.y - center.y;
     let len = Math.hypot(dx, dy);
     if (len < 8) {
-      dx = 0;
-      dy = 1;
-      len = 1;
+      dx = outX || 0;
+      dy = outY || 1;
+      len = Math.hypot(dx, dy) || 1;
     }
     const nx = dx / len;
     const ny = dy / len;
     const lw = label.offsetWidth || 72;
     const lh = label.offsetHeight || 24;
-    let x = tipPt.x + nx * (lw * 0.35 + 6);
-    let y = tipPt.y + ny * (lh * 0.35 + 6);
-    const pad = 8;
-    for (let i = 0; i < 14; i += 1) {
-      const left = x - lw / 2;
-      const top = y - lh / 2;
-      const hitsCube =
-        left < cr.right + pad &&
-        left + lw > cr.left - pad &&
-        top < cr.bottom + pad &&
-        top + lh > cr.top - pad;
-      if (!hitsCube) break;
-      x += nx * 8;
-      y += ny * 8;
+    let x = (showArrow ? tipPt.x : tailPt.x) + nx * (lw * 0.45 + 10);
+    let y = (showArrow ? tipPt.y : tailPt.y) + ny * (lh * 0.45 + 10);
+    const viz = document.querySelector(".viz")?.getBoundingClientRect();
+    const mast = document.querySelector(".mast")?.getBoundingClientRect();
+    const resetBox = document.getElementById("btn-reset-view")?.getBoundingClientRect();
+    const minX = (viz?.left ?? 8) + lw / 2 + 4;
+    const maxX = (viz?.right ?? window.innerWidth) - lw / 2 - 4;
+    const minY = Math.max(mast?.bottom ?? 8, viz?.top ?? 8) + lh / 2 + 4;
+    const maxY = Math.min(
+      (viz?.bottom ?? window.innerHeight) - lh / 2 - 4,
+      (resetBox?.top ?? window.innerHeight) - lh / 2 - 6
+    );
+    const rawY = y;
+    x = Math.max(minX, Math.min(maxX, x));
+    y = Math.max(minY, Math.min(maxY, y));
+    if (showArrow && rawY > maxY) {
+      const mid = ((viz?.left ?? 0) + (viz?.right ?? window.innerWidth)) / 2;
+      x = tipPt.x >= mid ? tipPt.x - lw / 2 - 18 : tipPt.x + lw / 2 + 18;
+      x = Math.max(minX, Math.min(maxX, x));
     }
-    if (behind) {
-      const bounds = stickerBounds();
-      const mast = document.querySelector(".mast")?.getBoundingClientRect();
-      x = bounds ? (bounds.left + bounds.right) / 2 : center.x;
-      y = bounds ? bounds.top - lh / 2 - 8 : cr.top - lh / 2 - 8;
-      const minY = (mast?.bottom || 8) + lh / 2 + 4;
-      if (y < minY) {
-        x = bounds ? bounds.right + lw / 2 + 8 : x;
-        y = minY;
-      }
-    }
-    const reset = els.btnResetView?.getBoundingClientRect();
-    if (reset && reset.width) {
-      const left = x - lw / 2;
-      const top = y - lh / 2;
-      const hitsReset =
-        left < reset.right + 6 &&
-        left + lw > reset.left - 6 &&
-        top < reset.bottom + 6 &&
-        top + lh > reset.top - 6;
-      if (hitsReset) y = reset.top - lh / 2 - 10;
-    }
-    x = Math.max(8 + lw / 2, Math.min(window.innerWidth - 8 - lw / 2, x));
-    y = Math.max(8 + lh / 2, Math.min(window.innerHeight - 8 - lh / 2, y));
     label.style.left = `${x}px`;
     label.style.top = `${y}px`;
     placeBackCaption();
     placeCaseCaption();
+  }
+
+  /** Keep the long outward arrow inside the viz, above 返正 and below the header. */
+  function fitArrowClearOfReset(showArrow) {
+    const pointer = els.facePointer;
+    if (!pointer) return;
+    let shaft = 100;
+    pointer.style.setProperty("--shaft", `${shaft}px`);
+    if (!showArrow) return;
+    const reset = document.getElementById("btn-reset-view");
+    const tipEl = els.faceLabelAnchor;
+    const tailEl = els.faceTailAnchor;
+    const viz = document.querySelector(".viz")?.getBoundingClientRect();
+    const mast = document.querySelector(".mast")?.getBoundingClientRect();
+    if (!reset || !tipEl || !tailEl) return;
+    const limitTop = Math.max(mast?.bottom ?? 0, viz?.top ?? 0) + 16;
+    const limitBottom = Math.min(
+      reset.getBoundingClientRect().top - 14,
+      (viz?.bottom ?? 9999) - 10
+    );
+    const limitLeft = (viz?.left ?? 0) + 18;
+    const limitRight = (viz?.right ?? window.innerWidth) - 18;
+    for (let i = 0; i < 4; i += 1) {
+      const tip = tipEl.getBoundingClientRect();
+      const ty = tip.top + tip.height / 2;
+      const tx = tip.left + tip.width / 2;
+      let overflow = 0;
+      if (ty < limitTop) overflow = limitTop - ty;
+      if (ty > limitBottom) overflow = Math.max(overflow, ty - limitBottom);
+      if (tx < limitLeft) overflow = Math.max(overflow, limitLeft - tx);
+      if (tx > limitRight) overflow = Math.max(overflow, tx - limitRight);
+      if (overflow <= 1) return;
+      const tail = tailEl.getBoundingClientRect();
+      const span = Math.hypot(tip.left - tail.left, tip.top - tail.top) || shaft;
+      const cut = Math.ceil((overflow / span) * shaft) + 6;
+      shaft = Math.max(16, shaft - cut);
+      pointer.style.setProperty("--shaft", `${shaft}px`);
+      if (shaft <= 16) return;
+    }
   }
 
   function stickerBounds() {
@@ -2210,41 +2305,107 @@ h1 {
     return { left, top, right, bottom };
   }
 
+  function clampCaption(x, y, w, h, viz, mast) {
+    const minX = (viz?.left ?? 8) + w / 2 + 4;
+    const maxX = (viz?.right ?? window.innerWidth) - w / 2 - 4;
+    const minY = Math.max(mast?.bottom ?? 8, viz?.top ?? 8) + h / 2 + 4;
+    const maxY = (viz?.bottom ?? window.innerHeight) - h / 2 - 4;
+    return {
+      x: Math.max(minX, Math.min(maxX, x)),
+      y: Math.max(minY, Math.min(maxY, y)),
+    };
+  }
+
+  function captionHits(x, y, w, h, rect) {
+    if (!rect || rect.width < 1) return false;
+    const pad = 2;
+    return (
+      x + w / 2 > rect.left - pad &&
+      x - w / 2 < rect.right + pad &&
+      y + h / 2 > rect.top - pad &&
+      y - h / 2 < rect.bottom + pad
+    );
+  }
+
   function placeBackCaption() {
-    const cap = document.querySelector(".caption-back");
+    const cap = document.getElementById("caption-back");
     if (!cap) return;
     const marker = els.cubeOrbit?.dataset.marker || "";
-    if (marker !== "yellow2" && marker !== "yellow0") return;
+    if (marker !== "yellow2" && marker !== "yellow0") {
+      cap.style.display = "none";
+      return;
+    }
+    cap.style.display = "block";
     const bounds = stickerBounds();
     if (!bounds) return;
-    const fromBack = Math.cos((viewY * Math.PI) / 180) < 0;
     const w = cap.offsetWidth || 48;
     const h = cap.offsetHeight || 22;
-    let x = (bounds.left + bounds.right) / 2;
-    let y = fromBack ? bounds.bottom + h / 2 + 10 : bounds.top - h / 2 - 10;
-    x = Math.max(8 + w / 2, Math.min(window.innerWidth - 8 - w / 2, x));
-    y = Math.max(8 + h / 2, Math.min(window.innerHeight - 8 - h / 2, y));
+    const viz = document.querySelector(".viz")?.getBoundingClientRect();
+    const mast = document.querySelector(".mast")?.getBoundingClientRect();
+    let x;
+    let y;
+    if (marker === "yellow2") {
+      const tab = document.querySelector(".tab-back");
+      const rect = tab?.getBoundingClientRect();
+      const cx = (bounds.left + bounds.right) / 2;
+      const cy = (bounds.top + bounds.bottom) / 2;
+      if (rect && rect.width > 1) {
+        const tx = rect.left + rect.width / 2;
+        const ty = rect.top + rect.height / 2;
+        let dx = tx - cx;
+        let dy = ty - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len;
+        dy /= len;
+        const ox = dx <= 0 ? rect.left - w / 2 - 10 : rect.right + w / 2 + 10;
+        const oy = dy <= 0 ? rect.top - h / 2 - 6 : rect.bottom + h / 2 + 6;
+        let pos = clampCaption(ox, oy, w, h, viz, mast);
+        if (captionHits(pos.x, pos.y, w, h, rect)) {
+          pos = clampCaption(ox, ty, w, h, viz, mast);
+        }
+        if (captionHits(pos.x, pos.y, w, h, rect)) {
+          pos = clampCaption(tx, oy, w, h, viz, mast);
+        }
+        x = pos.x;
+        y = pos.y;
+      } else {
+        x = cx;
+        y = bounds.top - h / 2 - 8;
+        const clamped = clampCaption(x, y, w, h, viz, mast);
+        x = clamped.x;
+        y = clamped.y;
+      }
+    } else {
+      x = (bounds.left + bounds.right) / 2;
+      y = bounds.bottom + h / 2 + 8;
+    }
+    const minX = (viz?.left ?? 8) + w / 2 + 4;
+    const maxX = (viz?.right ?? window.innerWidth) - w / 2 - 4;
+    const minY = Math.max(mast?.bottom ?? 8, viz?.top ?? 8) + h / 2 + 4;
+    const maxY = (viz?.bottom ?? window.innerHeight) - h / 2 - 4;
+    x = Math.max(minX, Math.min(maxX, x));
+    y = Math.max(minY, Math.min(maxY, y));
     cap.style.position = "fixed";
     cap.style.zIndex = "39";
     cap.style.transform = "translate(-50%, -50%)";
     cap.style.left = `${x}px`;
     cap.style.top = `${y}px`;
-    placeCaseCaption();
   }
 
   function placeCaseCaption() {
     const marker = els.cubeOrbit?.dataset.marker || "";
-    const cap = document.querySelector(
-      marker === "down" ? ".caption-down" : marker === "side" ? ".caption-right" : null
-    );
-    document.querySelectorAll(".caption-down, .caption-right").forEach((node) => {
-      if (node !== cap) {
-        node.style.position = "";
-        node.style.left = "";
-        node.style.top = "";
-      }
+    const cap =
+      marker === "down"
+        ? document.getElementById("caption-down")
+        : marker === "side"
+          ? document.getElementById("caption-right")
+          : null;
+    ["caption-down", "caption-right"].forEach((id) => {
+      const node = document.getElementById(id);
+      if (node && node !== cap) node.style.display = "none";
     });
     if (!cap) return;
+    cap.style.display = "block";
     const focus = document.querySelector(".sticker.is-focus");
     if (!focus) return;
     const rect = focus.getBoundingClientRect();
