@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="only light" />
     <title>22rubik_teacher</title>
     <meta
       name="description"
@@ -16,6 +17,9 @@
     />
     <style>
 :root {
+  /* P0: keep the light theme; stop browsers auto-darkening the page
+     (dark background with dark-blue text) during/after playback. */
+  color-scheme: only light;
   --ink: #0c2340;
   --ink-soft: #243b55;
   --mist: #e7eef5;
@@ -38,6 +42,7 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+  background: #e7eef5;
 }
 
 body {
@@ -1374,7 +1379,7 @@ h1 {
           <div class="rail-fill" id="rail-fill"></div>
         </div>
         <div class="mast-end">
-          <p class="app-version" id="app-version" hidden>v1.19</p>
+          <p class="app-version" id="app-version" hidden>v1.20</p>
           <p class="step-count" id="step-count">1 / 7</p>
         </div>
       </header>
@@ -1516,7 +1521,7 @@ h1 {
     <script>
 (() => {
   /** Semver-style app version (major.minor). Bump minor on each ship: 1.1, 1.2, … */
-  const APP_VERSION = "1.19";
+  const APP_VERSION = "1.20";
 
   /**
    * Sticker colour IDs → CSS classes. Face arrays store these keys
